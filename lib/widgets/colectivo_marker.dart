@@ -80,6 +80,9 @@ const Color _discoDelAuto = Color(0xFFFFFFFF);
 /// línea, el anillo es el verde de "en servicio". [oscuro] es si el mapa lo es
 /// (ver `mapaOscuro`), para el tono de la etiqueta. [selected] es la unidad
 /// elegida en la consola de flota: se dibuja más grande.
+///
+/// Con [conPatente], la etiqueta dice también quién es ("10 T · BBCC·12"): es
+/// para los choferes, que se reconocen entre ellos por la patente.
 MapVehicle colectivoMarker(
   ColectivoActivo colectivo, {
   required bool isMe,
@@ -89,6 +92,7 @@ MapVehicle colectivoMarker(
   required bool oscuro,
   Recorrido? linea,
   bool selected = false,
+  bool conPatente = false,
   VoidCallback? onTap,
 }) {
   return MapVehicle(
@@ -108,12 +112,7 @@ MapVehicle colectivoMarker(
       diameter: isMe || selected ? 52 : 44,
       tapTarget: AppSpacing.minTapTarget,
     ),
-    tag: linea == null
-        ? null
-        : insigniaDeLinea(
-            linea,
-            LineColors.para(linea.colorValue, oscuro: oscuro),
-          ),
+    tag: _etiqueta(colectivo, linea, oscuro: oscuro, conPatente: conPatente),
     // Sin señal se atenúa en vez de desaparecer: la unidad existe, pero su
     // posición puede estar desfasada (túnel, cerro sin cobertura).
     opacity: offline ? 0.45 : 1,
@@ -124,5 +123,36 @@ MapVehicle colectivoMarker(
           : (colectivo.recorridoNombre ?? l10n.turnoOn),
     ),
     onTap: onTap,
+  );
+}
+
+LineBadge? _etiqueta(
+  ColectivoActivo colectivo,
+  Recorrido? linea, {
+  required bool oscuro,
+  required bool conPatente,
+}) {
+  final patente = conPatente ? formatPatente(colectivo.idVehiculo) : '';
+  if (linea == null) {
+    if (patente.isEmpty) return null;
+    // Sin línea no hay color que mostrar: el verde de su anillo.
+    final verde = AppStatusColors.light.disponible;
+    return LineBadge(
+      text: patente,
+      color: verde,
+      textColor: AppStatusColors.onColorFor(verde),
+      borderColor: _discoDelAuto,
+    );
+  }
+  final insignia = insigniaDeLinea(
+    linea,
+    LineColors.para(linea.colorValue, oscuro: oscuro),
+  );
+  if (patente.isEmpty) return insignia;
+  return LineBadge(
+    text: '${insignia.text} · $patente',
+    color: insignia.color,
+    textColor: insignia.textColor,
+    borderColor: insignia.borderColor,
   );
 }

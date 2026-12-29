@@ -96,7 +96,7 @@ void main() {
     expect(find.text('Fuera de servicio'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Iniciar turno'), findsOneWidget);
     expect(find.text('Sin recorrido asignado'), findsOneWidget);
-    expect(find.byTooltip('Terminar turno'), findsNothing);
+    expect(find.text('Terminar turno'), findsNothing);
     expect(find.text('Medio lleno'), findsNothing);
     // Fuera de turno el mapa ya es plano: no hay botón 2D/3D.
     expect(find.text('2D'), findsNothing);
@@ -123,7 +123,7 @@ void main() {
       expect(find.text(texto), findsNothing);
     }
     expect(find.text('Sin recorrido asignado'), findsOneWidget);
-    expect(find.byTooltip('Terminar turno'), findsOneWidget);
+    expect(find.text('Terminar turno'), findsOneWidget);
     expect(find.text('Iniciar turno'), findsNothing);
     // Arriba sólo "En servicio": la hora del último envío ya no se muestra.
     expect(find.textContaining('Última posición'), findsNothing);
@@ -241,7 +241,7 @@ void main() {
     await tester.pump();
 
     // Un toque en el botón de terminar no termina: pregunta primero.
-    await tester.tap(find.byTooltip('Terminar turno'));
+    await tester.tap(find.text('Terminar turno'));
     await tester.pumpAndSettle();
     expect(find.text('¿Terminar el turno?'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
@@ -312,9 +312,8 @@ void main() {
     expect(_mapa(tester).lines, isEmpty);
   });
 
-  testWidgets('los demás colectivos llevan la etiqueta de su línea', (
-    tester,
-  ) async {
+  testWidgets('los colegas se reconocen por su patente, con el recorrido que '
+      'cubren', (tester) async {
     FirebaseTelemetriaService.instance.debugSetColectivos(const [
       ColectivoActivo(
         uid: 'con-linea',
@@ -323,20 +322,83 @@ void main() {
         longitud: -71.4425,
         recorridoId: 'l1',
       ),
+      // A cualquier distancia: antes se escondían a más de 6 km.
       ColectivoActivo(
-        uid: 'sin-linea',
+        uid: 'lejos-sin-linea',
         idVehiculo: 'IJKL56',
-        latitud: -33.052,
+        latitud: -33.180,
         longitud: -71.4425,
       ),
     ]);
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    final etiquetas = {for (final v in _mapa(tester).vehicles) v.id: v.tag};
-    expect(etiquetas['colectivo_con-linea']?.text, '1');
-    expect(etiquetas.containsKey('colectivo_sin-linea'), isTrue);
-    expect(etiquetas['colectivo_sin-linea'], isNull);
+    final autos = {for (final v in _mapa(tester).vehicles) v.id: v};
+    expect(autos['colectivo_con-linea']!.tag?.text, '1 · EFGH·34');
+    // Sin recorrido, sólo la patente.
+    expect(autos['colectivo_lejos-sin-linea']!.tag?.text, 'IJKL·56');
+  });
+
+  group('el botón del recorrido', () {
+    tearDown(() => TurnoService.instance.setRecorridoAsignado(null));
+
+    testWidgets('dice cuál es, se toca en cualquier parte y deja elegir otro', (
+      tester,
+    ) async {
+      TurnoService.instance.debugSetEnTurno(true);
+      await tester.pumpWidget(_app());
+      await tester.pump();
+
+      expect(find.text('Recorrido'), findsOneWidget);
+      expect(find.text('Sin recorrido asignado'), findsOneWidget);
+      expect(find.text('Elegir'), findsOneWidget);
+
+      // En el texto, no en "Elegir": toda la tarjeta es el botón.
+      await tester.tap(find.text('Sin recorrido asignado'));
+      await tester.pumpAndSettle();
+      expect(find.text('Elegir recorrido'), findsOneWidget);
+      // El actual, marcado.
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ListTile, 'Línea 1'));
+      await tester.pumpAndSettle();
+      expect(TurnoService.instance.recorridoAsignado?.id, 'l1');
+      expect(find.text('Elegir recorrido'), findsNothing);
+      expect(find.text('Línea 1'), findsOneWidget);
+      expect(find.text('Cambiar'), findsOneWidget);
+    });
+
+    testWidgets('sin recorridos en la garita no ofrece elegir', (tester) async {
+      RecorridosService.instance.debugSetRecorridos(const []);
+      await tester.pumpWidget(_app());
+      await tester.pump();
+      expect(
+        find.text('Tu garita todavía no tiene recorridos activos.'),
+        findsOneWidget,
+      );
+      expect(find.text('Elegir'), findsNothing);
+    });
+
+    testWidgets('no desborda en un teléfono chico con la letra al máximo, ni '
+        'acostado', (tester) async {
+      await TurnoService.instance.setRecorridoAsignado(_linea());
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      for (final tamano in const [Size(320, 568), Size(640, 320)]) {
+        tester.view.physicalSize = tamano;
+        await tester.pumpWidget(
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: 2,
+            maxScaleFactor: 2,
+            child: _app(),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '$tamano');
+        expect(find.text('Línea 1'), findsOneWidget);
+        expect(find.text('Iniciar turno').hitTestable(), findsOneWidget);
+      }
+    });
   });
 
   testWidgets('un colectivo apunta hacia donde va; detenido en su línea, como '

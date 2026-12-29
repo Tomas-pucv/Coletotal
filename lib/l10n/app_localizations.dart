@@ -955,6 +955,24 @@ abstract class AppLocalizations {
   /// **'Sin señal: tu posición se enviará apenas vuelva la conexión.'**
   String get turnoOffline;
 
+  /// No description provided for @turnoRoute.
+  ///
+  /// In es, this message translates to:
+  /// **'Recorrido'**
+  String get turnoRoute;
+
+  /// No description provided for @turnoRouteChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar'**
+  String get turnoRouteChange;
+
+  /// No description provided for @turnoRouteChoose.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir'**
+  String get turnoRouteChoose;
+
   /// No description provided for @turnoRouteNone.
   ///
   /// In es, this message translates to:

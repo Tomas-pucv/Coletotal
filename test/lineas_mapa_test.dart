@@ -187,10 +187,7 @@ void main() {
       expect(oscuro.badge!.color, oscuro.color);
       expect(oscuro.badge!.textColor, oscuro.borderColor);
       // Las flechas se pintan con el contorno: una imagen por color.
-      expect(
-        LineArrow.de(oscuro).key,
-        isNot(LineArrow.de(claro).key),
-      );
+      expect(LineArrow.de(oscuro).key, isNot(LineArrow.de(claro).key));
     });
 
     test('tocar la línea o su insignia avisa', () {

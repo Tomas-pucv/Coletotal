@@ -490,6 +490,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sin señal: tu posición se enviará apenas vuelva la conexión.';
 
   @override
+  String get turnoRoute => 'Recorrido';
+
+  @override
+  String get turnoRouteChange => 'Cambiar';
+
+  @override
+  String get turnoRouteChoose => 'Elegir';
+
+  @override
   String get turnoRouteNone => 'Sin recorrido asignado';
 
   @override

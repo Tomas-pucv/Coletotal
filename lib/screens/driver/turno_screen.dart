@@ -15,6 +15,7 @@ import 'package:taxi1/services/auth_service.dart';
 import 'package:taxi1/services/firebase_telemetria_service.dart';
 import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
+import 'package:taxi1/services/puntos_de_sena.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/services/segundo_plano.dart';
 import 'package:taxi1/services/session_log_service.dart' show TurnoInterrumpido;
@@ -450,20 +451,16 @@ class _TurnoScreenState extends State<TurnoScreen> {
     );
   }
 
-  /// Arriba, siempre a la vista: el menú, si se está transmitiendo y, en
-  /// turno, la línea (tocarla la cambia). Desde el asiento del conductor tiene
-  /// que leerse de un vistazo, sin tapar el mapa.
+  /// Arriba, siempre a la vista: el menú y si se está transmitiendo. Desde el
+  /// asiento del conductor tiene que leerse de un vistazo, sin tapar el mapa.
   Widget _barraEstado(AppLocalizations l10n) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final status = AppStatusColors.of(context);
     final activo = _turno.enTurno;
-    final linea = _turno.recorridoAsignado;
-    final puedeCambiar = activo && _turno.recorridosDisponibles.isNotEmpty;
 
     return MapOverlayCard(
       padding: const EdgeInsets.only(right: AppSpacing.md),
-      onTap: puedeCambiar ? () => _pickRecorrido(l10n) : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,27 +491,13 @@ class _TurnoScreenState extends State<TurnoScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: cortado
-                                      ? l10n.turnoNotSending
-                                      : activo
-                                      ? l10n.turnoOn
-                                      : l10n.turnoOff,
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                if (activo && linea != null)
-                                  TextSpan(
-                                    text: ' · ${linea.nombre}',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                              ],
-                            ),
+                          child: Text(
+                            cortado
+                                ? l10n.turnoNotSending
+                                : activo
+                                ? l10n.turnoOn
+                                : l10n.turnoOff,
+                            style: theme.textTheme.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -569,7 +552,7 @@ class _TurnoScreenState extends State<TurnoScreen> {
     ];
   }
 
-  /// Fuera de turno, una sola fila: la línea a cubrir, "Iniciar turno" y el
+  /// Fuera de turno: el recorrido a cubrir y, debajo, "Iniciar turno" y el
   /// botón que explica qué se comparte.
   Widget _panelFueraDeTurno(AppLocalizations l10n) {
     final theme = Theme.of(context);
@@ -598,21 +581,22 @@ class _TurnoScreenState extends State<TurnoScreen> {
 
     return _TarjetaInferior(
       aviso: issue,
+      recorrido: _botonRecorrido(l10n),
       child: Row(
         children: [
-          Expanded(child: _chipLinea(l10n)),
-          const SizedBox(width: AppSpacing.sm),
-          FilledButton.icon(
-            onPressed: _turno.busy ? null : _iniciarTurno,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, TurnoScreen.altoControles),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              textStyle: theme.textTheme.titleSmall,
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _turno.busy ? null : _iniciarTurno,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, TurnoScreen.altoControles),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                textStyle: theme.textTheme.titleSmall,
+              ),
+              icon: _turno.busy
+                  ? const _Girando()
+                  : const Icon(Icons.navigation, size: 20),
+              label: Text(l10n.turnoStart),
             ),
-            icon: _turno.busy
-                ? const _Girando()
-                : const Icon(Icons.navigation, size: 20),
-            label: Text(l10n.turnoStart),
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -624,8 +608,8 @@ class _TurnoScreenState extends State<TurnoScreen> {
     );
   }
 
-  /// En turno, una sola fila: la línea asignada y el botón para terminar el
-  /// turno (con confirmación previa para evitar cierres accidentales).
+  /// En turno: el recorrido asignado y el botón para terminar el turno (con
+  /// confirmación previa para evitar cierres accidentales).
   Widget _panelEnTurno(AppLocalizations l10n) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -633,28 +617,20 @@ class _TurnoScreenState extends State<TurnoScreen> {
 
     return _TarjetaInferior(
       aviso: issue,
-      child: Row(
-        children: [
-          Expanded(child: _chipLinea(l10n)),
-          const SizedBox(width: AppSpacing.sm),
-          Tooltip(
-            message: l10n.turnoEnd,
-            child: FilledButton.icon(
-              onPressed: _turno.busy ? null : () => _confirmarFin(l10n),
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.errorContainer,
-                foregroundColor: scheme.onErrorContainer,
-                minimumSize: const Size(0, TurnoScreen.altoControles),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                textStyle: theme.textTheme.titleSmall,
-              ),
-              icon: _turno.busy
-                  ? const _Girando()
-                  : const Icon(Icons.stop_rounded, size: 22),
-              label: Text(l10n.turnoEnd),
-            ),
-          ),
-        ],
+      recorrido: _botonRecorrido(l10n),
+      child: FilledButton.icon(
+        onPressed: _turno.busy ? null : () => _confirmarFin(l10n),
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.errorContainer,
+          foregroundColor: scheme.onErrorContainer,
+          minimumSize: const Size(0, TurnoScreen.altoControles),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          textStyle: theme.textTheme.titleSmall,
+        ),
+        icon: _turno.busy
+            ? const _Girando()
+            : const Icon(Icons.stop_rounded, size: 22),
+        label: Text(l10n.turnoEnd),
       ),
     );
   }
@@ -685,88 +661,22 @@ class _TurnoScreenState extends State<TurnoScreen> {
     if (terminar == true) await _turno.terminarTurno();
   }
 
-  /// Selector tipo píldora de la línea cubierta durante el turno.
-  Widget _chipLinea(AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final recorrido = _turno.recorridoAsignado;
-    final opciones = _turno.recorridosDisponibles;
-
-    return Material(
-      color: scheme.surfaceContainerHighest,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: opciones.isEmpty ? null : () => _pickRecorrido(l10n),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: TurnoScreen.altoControles,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.circle,
-                  size: 12,
-                  color: recorrido == null
-                      ? scheme.outline
-                      : LineColors.of(context, recorrido).color,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    recorrido?.nombre ??
-                        (opciones.isEmpty
-                            ? l10n.turnoRouteEmpty
-                            : l10n.turnoRouteNone),
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (opciones.isNotEmpty) const Icon(Icons.arrow_drop_down),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _botonRecorrido(AppLocalizations l10n) => _BotonRecorrido(
+    recorrido: _turno.recorridoAsignado,
+    onTap: _turno.recorridosDisponibles.isEmpty
+        ? null
+        : () => _pickRecorrido(l10n),
+  );
 
   Future<void> _pickRecorrido(AppLocalizations l10n) async {
-    final opciones = _turno.recorridosDisponibles;
-    final actual = _turno.recorridoAsignado;
-
     final elegido = await showModalBottomSheet<_RecorridoChoice>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Text(
-                l10n.turnoRoutePick,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.block),
-              title: Text(l10n.turnoRouteNone),
-              selected: actual == null,
-              onTap: () => Navigator.pop(context, const _RecorridoChoice(null)),
-            ),
-            for (final r in opciones)
-              ListTile(
-                leading: InsigniaLinea(r),
-                title: Text(r.nombre),
-                selected: actual?.id == r.id,
-                onTap: () => Navigator.pop(context, _RecorridoChoice(r)),
-              ),
-          ],
-        ),
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => _ListaDeRecorridos(
+        recorridos: _turno.recorridosDisponibles,
+        actual: _turno.recorridoAsignado,
       ),
     );
 
@@ -782,18 +692,211 @@ class _TurnoScreenState extends State<TurnoScreen> {
   };
 }
 
+/// Qué recorrido cubre el chofer y cómo cambiarlo. Ocupa todo el ancho y se
+/// toca en cualquier parte: antes era una píldora chica con el nombre cortado, y
+/// los choferes no la distinguían como un botón.
+class _BotonRecorrido extends StatelessWidget {
+  const _BotonRecorrido({required this.recorrido, required this.onTap});
+
+  final Recorrido? recorrido;
+
+  /// `null` si la garita no tiene recorridos para elegir.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final recorrido = this.recorrido;
+    // Con la letra grande no caben lado a lado en un teléfono angosto.
+    final letraGrande = MediaQuery.textScalerOf(context).scale(16) > 21;
+    // Un botón a la vista, pero no otro que tocar: toda la tarjeta hace lo
+    // mismo.
+    final accion = onTap == null
+        ? null
+        : DecoratedBox(
+            decoration: ShapeDecoration(
+              color: scheme.primaryContainer,
+              shape: const StadiumBorder(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: Text(
+                recorrido == null
+                    ? l10n.turnoRouteChoose
+                    : l10n.turnoRouteChange,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          );
+
+    return MergeSemantics(
+      child: Semantics(
+        button: onTap != null,
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    if (recorrido != null) ...[
+                      InsigniaLinea(recorrido, grande: true),
+                      const SizedBox(width: AppSpacing.md),
+                    ],
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.turnoRoute,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            recorrido?.nombre ??
+                                (onTap == null
+                                    ? l10n.turnoRouteEmpty
+                                    : l10n.turnoRouteNone),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (accion != null && letraGrande) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            accion,
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (accion != null && !letraGrande) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      accion,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La hoja para elegir recorrido: filas altas, con la misma insignia del mapa y
+/// hacia dónde va, para acertar de un toque desde el auto.
+class _ListaDeRecorridos extends StatelessWidget {
+  const _ListaDeRecorridos({required this.recorridos, required this.actual});
+
+  final List<Recorrido> recorridos;
+  final Recorrido? actual;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+
+    Widget fila({
+      required Widget icono,
+      required String titulo,
+      required bool elegido,
+      required Recorrido? recorrido,
+      String? detalle,
+    }) => ListTile(
+      minTileHeight: 68,
+      leading: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 72),
+        child: Align(widthFactor: 1, child: icono),
+      ),
+      title: Text(titulo, style: theme.textTheme.titleMedium),
+      subtitle: detalle == null ? null : Text(detalle),
+      trailing: elegido
+          ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
+          : null,
+      selected: elegido,
+      selectedTileColor: theme.colorScheme.primaryContainer.withValues(
+        alpha: 0.35,
+      ),
+      selectedColor: theme.colorScheme.onSurface,
+      onTap: () => Navigator.pop(context, _RecorridoChoice(recorrido)),
+    );
+
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
+          child: Text(l10n.turnoRoutePick, style: theme.textTheme.titleLarge),
+        ),
+        for (final r in recorridos)
+          fila(
+            icono: InsigniaLinea(r, grande: true),
+            titulo: r.nombre,
+            detalle: switch (PuntosDeSena.destino(r, Sentido.ida)) {
+              null => null,
+              DestinoSena(esCentro: true) => l10n.hailTowardCenter,
+              DestinoSena(:final lugar) => l10n.hailToward(lugar!),
+            },
+            elegido: actual?.id == r.id,
+            recorrido: r,
+          ),
+        // Al final: casi siempre se viene a elegir uno.
+        fila(
+          icono: const Icon(Icons.block),
+          titulo: l10n.turnoRouteNone,
+          elegido: actual == null,
+          recorrido: null,
+        ),
+      ],
+    );
+  }
+}
+
 /// La tarjeta de abajo del chofer: flota sobre el mapa con poco margen, para
 /// tapar lo menos posible. Un aviso (GPS, cuenta deshabilitada) va encima de
 /// sus controles.
 class _TarjetaInferior extends StatelessWidget {
-  const _TarjetaInferior({required this.child, this.aviso});
+  const _TarjetaInferior({required this.child, this.aviso, this.recorrido});
 
+  /// Su control principal: iniciar o terminar el turno.
   final Widget child;
   final String? aviso;
+
+  /// El botón del recorrido, encima de [child].
+  final Widget? recorrido;
 
   @override
   Widget build(BuildContext context) {
     final aviso = this.aviso;
+    final recorrido = this.recorrido;
+    // Con el teléfono acostado no sobra alto: los dos van lado a lado.
+    final acostado = MediaQuery.sizeOf(context).height < 480;
     return MapOverlayCard(
       padding: const EdgeInsets.all(AppSpacing.sm),
       child: Column(
@@ -808,7 +911,21 @@ class _TarjetaInferior extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          child,
+          if (recorrido == null)
+            child
+          else if (acostado)
+            Row(
+              children: [
+                Expanded(flex: 3, child: recorrido),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(flex: 2, child: child),
+              ],
+            )
+          else ...[
+            recorrido,
+            const SizedBox(height: AppSpacing.sm),
+            child,
+          ],
         ],
       ),
     );
@@ -940,7 +1057,7 @@ class _MapaTurno extends StatelessWidget {
               ),
           ],
           // Sin toque: manejando, una ficha que se abre es una distracción.
-          // La etiqueta dice qué línea cubre cada uno.
+          // La etiqueta dice quién es y qué recorrido cubre.
           animateVehicles: animarColectivos,
           vehicles: [
             for (final c in otros)
@@ -952,6 +1069,7 @@ class _MapaTurno extends StatelessWidget {
                 l10n: l10n,
                 oscuro: oscuro,
                 linea: lineaDeColectivo(c),
+                conPatente: true,
               ),
           ],
         );
