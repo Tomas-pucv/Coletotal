@@ -71,8 +71,11 @@ class _MapScreenState extends State<MapScreen>
   /// desea inspeccionar su trazado sin calcular ruta peatonal.
   String? _sinCaminata;
 
-  /// UID del colectivo seleccionado en el mapa (Modo Foco en vehículo y línea).
+  /// UID del colectivo tocado en el mapa.
   String? _colectivoSeleccionadoUid;
+
+  /// Si se dibujan todas las líneas a la vez mientras no hay ninguna elegida.
+  bool _verTodas = false;
 
   late final AnimationController _centerBtnController;
   late final Animation<double> _centerScale;
@@ -423,7 +426,7 @@ class _MapScreenState extends State<MapScreen>
             controller: _mapController,
             style: mapStyle,
             lineas: lineas,
-            centroMapa: _centroMapa,
+            verTodas: _verTodas,
             colectivoSeleccionadoUid: _colectivoSeleccionadoUid,
             linea: linea,
             sentido: recorridos.selectedSentido,
@@ -550,7 +553,9 @@ class _MapScreenState extends State<MapScreen>
               onPressed: () => showMapStyleSheet(context),
               child: const Icon(Icons.layers_outlined),
             ),
-            // Debajo de las capas, como en Google Maps: al aparecer y
+            const SizedBox(height: AppSpacing.sm),
+            _todasButton(l10n),
+            // Lo último, como en Google Maps: al aparecer y
             // desaparecer no mueve a ningún otro botón.
             const SizedBox(height: AppSpacing.sm),
             MapCompassButton(
@@ -631,6 +636,29 @@ class _MapScreenState extends State<MapScreen>
         ),
       ],
     ];
+  }
+
+  /// "Ver todas las líneas". Con una elegida o un viaje armado no hace nada
+  /// útil: se esconde, pero guarda su lugar para no mover a los demás.
+  Widget _todasButton(AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    return Visibility(
+      visible:
+          _viaje == null &&
+          recorridos.selected == null &&
+          recorridos.publicas.isNotEmpty,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: FloatingActionButton.small(
+        heroTag: 'todas_las_lineas',
+        tooltip: _verTodas ? l10n.mapAllLinesHide : l10n.mapAllLinesShow,
+        backgroundColor: _verTodas ? scheme.primaryContainer : null,
+        foregroundColor: _verTodas ? scheme.onPrimaryContainer : null,
+        onPressed: () => setState(() => _verTodas = !_verTodas),
+        child: const Icon(Icons.route),
+      ),
+    );
   }
 
   Widget _recenterButton(AppLocalizations l10n) {

@@ -2,30 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/models/recorrido.dart';
+import 'package:taxi1/services/carriles.dart';
 import 'package:taxi1/services/puntos_de_sena.dart';
-import 'package:taxi1/theme/app_colors.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/polyline.dart';
 import 'package:taxi1/widgets/app_map.dart';
 
-/// Las líneas de mapa que dibujan [recorrido]: las líneas de los colectivos
-/// cercanos o la línea elegida en el mapa del pasajero, la del chofer, la de la
-/// consola de flota y la del editor.
+/// Las líneas de mapa que dibujan [recorrido]: la elegida en el mapa del
+/// pasajero, la del chofer, la de la consola de flota y la del editor.
+///
+/// [oscuro] es si lo que hay debajo lo es (ver `mapaOscuro`): cambia el tono de
+/// la línea y su contorno.
 ///
 /// Sin [sentido] van los dos, cada uno por su carril: corridos a la derecha de
 /// su marcha, como los autos, quedan lado a lado donde comparten la calle y
-/// cada uno por la suya donde no. Con [destacado], ése va entero y el otro
-/// tenue: es el sentido en que el pasajero eligió tomarlo.
+/// cada uno por la suya donde no. Con [destacado], ése va a todo color y el
+/// otro en un tono claro: es el sentido en que el pasajero eligió tomarlo.
 ///
 /// Con [sentido], sólo ése, al centro de la calle (es el que lleva al destino
 /// del pasajero). Si además viene [tramo] —de qué metro a qué metro de la
-/// línea se viaja—, ese trozo va entero y el resto del sentido, tenue.
+/// línea se viaja—, ese trozo va a todo color y el resto del sentido, claro.
 ///
 /// Con [badge], una de las líneas lleva la insignia de la línea (con su
 /// variante si tiene cartola, p. ej. "10 T"); con [arrows], flechas quietas
 /// hacia donde va. [onTap] es para tocar la línea o su insignia.
 List<MapLine> recorridoLines(
-  Recorrido recorrido,
-  AppStatusColors status, {
+  Recorrido recorrido, {
+  required bool oscuro,
   Sentido? sentido,
   Sentido? destacado,
   ({double desde, double hasta})? tramo,
@@ -33,26 +36,15 @@ List<MapLine> recorridoLines(
   bool arrows = false,
   VoidCallback? onTap,
 }) {
-  final color = Color(recorrido.colorValue).withValues(alpha: 1);
-  final tenue = color.withValues(alpha: 0.4);
-  final insignia = badge
-      ? LineBadge(
-          text: PuntosDeSena.etiqueta(recorrido),
-          color: color,
-          textColor:
-              ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-              ? Colors.white
-              : Colors.black,
-          borderColor: status.routeLineCasing,
-        )
-      : null;
+  final colores = LineColors.para(recorrido.colorValue, oscuro: oscuro);
+  final insignia = badge ? insigniaDeLinea(recorrido, colores) : null;
 
   // Sola por su calle: ancha, con su contorno y su sombra.
   MapLine entera(List<LatLng> puntos) => MapLine(
     points: puntos,
-    color: color,
-    width: 6,
-    borderColor: _contorno,
+    color: colores.color,
+    width: 7,
+    borderColor: colores.casing,
     borderWidth: 1.5,
     shadow: true,
     badge: insignia,
@@ -69,7 +61,14 @@ List<MapLine> recorridoLines(
     if (viaje.isEmpty) return [entera(t.trazado)];
     return [
       // Por dónde sigue la línea antes y después del viaje: referencia.
-      MapLine(points: t.trazado, color: tenue, width: 4, onTap: onTap),
+      MapLine(
+        points: t.trazado,
+        color: colores.tenue,
+        width: 4,
+        borderColor: colores.casing,
+        borderWidth: 1,
+        onTap: onTap,
+      ),
       entera(viaje),
     ];
   }
@@ -85,13 +84,11 @@ List<MapLine> recorridoLines(
   final conInsignia = destacado ?? Sentido.ida;
   MapLine carril(Sentido s, Trayecto t) => MapLine(
     points: t.trazado,
-    color: fuerte(s) ? color : tenue,
+    color: fuerte(s) ? colores.color : colores.tenue,
     width: MapLine.laneWidth,
-    // La tenue conserva el ancho del borde, sin pintarlo: así queda en su
-    // carril, pegada a la otra, y se funde con el mapa.
-    borderColor: fuerte(s) ? _contorno : const Color(0x00000000),
+    borderColor: colores.casing,
     borderWidth: MapLine.laneBorder,
-    lane: true,
+    lane: MapLine.ownLane,
     shadow: fuerte(s),
     badge: s == conInsignia ? insignia : null,
     arrows: arrows && fuerte(s),
@@ -107,8 +104,66 @@ List<MapLine> recorridoLines(
   ];
 }
 
-/// El contorno de una línea de colectivos: blanco en cualquier tema. Los
-/// colores de las líneas son tonos oscuros (`kRecorridoColors`), y con un
-/// contorno oscuro —el del tema oscuro— se perdían contra el mapa oscuro y
-/// contra la foto del satélite.
-const Color _contorno = Color(0xFFFFFFFF);
+/// Todas las [recorridos] a la vez, para "Ver todas las líneas": un trazo
+/// delgado por línea, lado a lado donde comparten la calle (ver [Carriles]),
+/// sin flechas ni sombras. Es para comparar por dónde pasa cada una; el
+/// detalle se ve al tocarla.
+List<MapLine> todasLasLineas(
+  List<Recorrido> recorridos, {
+  required bool oscuro,
+  required void Function(Recorrido) onTap,
+}) {
+  final tramos = Carriles.deLineas(recorridos);
+  return [
+    for (final tramo in tramos)
+      if (recorridos[tramo.linea] case final r)
+        if (LineColors.para(r.colorValue, oscuro: oscuro) case final colores)
+          MapLine(
+            points: tramo.puntos,
+            color: colores.color,
+            width: 4,
+            borderColor: colores.casing,
+            borderWidth: 1,
+            lane: tramo.carril,
+            // En un tramo corto no cabe sin tapar a los de al lado.
+            badge: polylineLength(tramo.puntos) < 600
+                ? null
+                : insigniaDeLinea(r, colores),
+            onTap: () => onTap(r),
+          ),
+  ];
+}
+
+/// La insignia de [recorrido] sobre su propia línea ("10 T").
+LineBadge insigniaDeLinea(Recorrido recorrido, LineColors colores) => LineBadge(
+  text: PuntosDeSena.etiqueta(recorrido),
+  color: colores.color,
+  textColor: colores.texto,
+  borderColor: colores.casing,
+);
+
+/// Un ícono por línea, donde va más sola: con el mapa sin nada elegido dicen
+/// qué líneas hay y por dónde andan, sin dibujar los recorridos. Tocarlo la
+/// elige.
+List<MapMarker> iconosDeLineas(
+  List<Recorrido> recorridos, {
+  required bool oscuro,
+  required String Function(Recorrido) semanticLabel,
+  required void Function(Recorrido) onTap,
+}) {
+  final lugares = PuntosDeSena.lugaresDeIconos(recorridos);
+  return [
+    for (final r in recorridos)
+      if (lugares[r.id] case final lugar?)
+        MapMarker(
+          id: 'linea_${r.id}',
+          point: lugar,
+          icon: LineIcon(
+            text: PuntosDeSena.etiqueta(r),
+            colors: LineColors.para(r.colorValue, oscuro: oscuro),
+          ),
+          semanticLabel: semanticLabel(r),
+          onTap: () => onTap(r),
+        ),
+  ];
+}

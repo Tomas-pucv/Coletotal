@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -20,6 +19,7 @@ import 'package:taxi1/services/route_service.dart';
 import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/colectivo_marker.dart';
 import 'package:taxi1/widgets/recorrido_lines.dart';
@@ -35,7 +35,7 @@ class MapaPasajero extends StatelessWidget {
     required this.controller,
     required this.style,
     required this.lineas,
-    required this.centroMapa,
+    required this.verTodas,
     required this.colectivoSeleccionadoUid,
     required this.linea,
     required this.sentido,
@@ -58,10 +58,10 @@ class MapaPasajero extends StatelessWidget {
   /// Líneas activas de la garita pública.
   final List<Recorrido> lineas;
 
-  /// Último centro de la cámara cuando el usuario explora el mapa sin GPS.
-  final LatLng? centroMapa;
+  /// Si el pasajero pidió ver dibujadas todas las líneas a la vez.
+  final bool verTodas;
 
-  /// UID del colectivo tocado para mantenerlo visible en Modo Foco.
+  /// UID del colectivo tocado, para que siga a la vista con [linea] elegida.
   final String? colectivoSeleccionadoUid;
 
   /// La línea en foco, si el usuario tocó un colectivo o eligió un recorrido.
@@ -121,31 +121,21 @@ class MapaPasajero extends StatelessWidget {
         final linea = this.linea;
         final viaje = this.viaje;
         final destino = this.destino;
-        final centroProximidad = position ?? centroMapa ?? kQuilpueCenter;
 
-        // En Modo Radar (sin línea seleccionada): colectivos en un radio de
-        // 1 km. En Modo Foco (con línea seleccionada): colectivos de esa misma
-        // línea en un radio del doble (2 km).
-        final colectivos = colectivosEnRadio(
+        final oscuro = mapaOscuro(context, style);
+        LineColors colores(Recorrido r) =>
+            LineColors.para(r.colorValue, oscuro: oscuro);
+
+        // Todos los que están en servicio o, con una línea elegida, los suyos:
+        // a cualquier distancia.
+        final colectivos = colectivosVisibles(
           telemetria.state.value.colectivos,
-          centroProximidad,
-          radioKm: linea != null
-              ? kRadioLineaSeleccionadaKm
-              : kRadioRutasCercanasKm,
           recorridoId: linea?.id,
           incluirUid: colectivoSeleccionadoUid,
         );
-
-        // En Modo Radar se cargan automáticamente las rutas de los colectivos
-        // cercanos (dentro de 1 km); si entra uno nuevo se carga su línea, y si
-        // sale desaparece.
-        final rutasCercanas = linea == null && viaje == null
-            ? recorridosDeColectivos(
-                colectivos,
-                lineas,
-                centro: centroProximidad,
-              )
-            : const <Recorrido>[];
+        // Sin nada elegido, el mapa dice qué líneas hay con un ícono por cada
+        // una; dibujadas, sólo si se pide.
+        final sinElegir = linea == null && viaje == null;
 
         final senaElegida = senas
             .where((s) => s.sentido == sentidoSena)
@@ -162,24 +152,16 @@ class MapaPasajero extends StatelessWidget {
           onUserGesture: onUserGesture,
           onBearingChanged: onBearingChanged,
           lines: [
-            // Modo Radar (1 km): dibuja las líneas de los colectivos cercanos.
-            if (linea == null && viaje == null)
-              for (final r in rutasCercanas)
-                ...recorridoLines(
-                  r,
-                  status,
-                  badge: true,
-                  arrows: false,
-                  onTap: () => onTapVariante(r),
-                ),
-            // Modo Foco (vehículo o línea seleccionada): sólo esa línea, con
+            if (sinElegir && verTodas)
+              ...todasLasLineas(lineas, oscuro: oscuro, onTap: onTapVariante),
+            // La línea elegida (o la del colectivo tocado): sólo esa, con
             // flechas e insignias. Sin viaje, sus dos sentidos, con el del
             // punto de seña elegido resaltado; en un viaje, su sentido, con el
             // tramo que se recorre arriba del colectivo resaltado.
             if (linea != null)
               ...recorridoLines(
                 linea,
-                status,
+                oscuro: oscuro,
                 sentido: sentido,
                 destacado: viaje == null ? sentidoSena : null,
                 tramo: viaje == null
@@ -218,14 +200,14 @@ class MapaPasajero extends StatelessWidget {
               : viaje != null
               ? MapPulse(
                   point: viaje.subida,
-                  color: Color(viaje.recorrido.colorValue),
+                  color: colores(viaje.recorrido).color,
                   fromRadius: 20,
                   toRadius: 44,
                 )
               : senaElegida != null
               ? MapPulse(
                   point: senaElegida.punto,
-                  color: Color(senaElegida.recorrido.colorValue),
+                  color: colores(senaElegida.recorrido).color,
                   fromRadius: 16,
                   toRadius: 38,
                 )
@@ -240,6 +222,7 @@ class MapaPasajero extends StatelessWidget {
                 offline: colectivo.seemsOffline(ahora),
                 primary: scheme.primary,
                 l10n: l10n,
+                oscuro: oscuro,
                 linea: lineaDeColectivo(colectivo),
                 onTap: () => onTapColectivo(colectivo),
               ),
@@ -247,13 +230,20 @@ class MapaPasajero extends StatelessWidget {
           animateVehicles:
               prefs.animationsEnabled && nav.destination == AppDestination.mapa,
           markers: [
+            if (sinElegir)
+              ...iconosDeLineas(
+                lineas,
+                oscuro: oscuro,
+                semanticLabel: (r) => '${r.nombre}. ${l10n.lineShowOnMap}',
+                onTap: onTapVariante,
+              ),
             // Dónde empieza y dónde termina la línea elegida, debajo de todo
             // lo demás. En un viaje no: ahí importan la subida y la bajada.
             if (linea != null && viaje == null)
               for (final (i, terminal) in PuntosDeSena.terminales(
                 linea,
               ).indexed)
-                _terminal(terminal, i, linea, scheme, l10n),
+                _terminal(terminal, i, colores(linea), scheme, l10n),
             // Bandera del destino final buscado: la dirección a la que el
             // usuario quiere llegar caminando después de bajarse.
             if (destino != null)
@@ -279,18 +269,16 @@ class MapaPasajero extends StatelessWidget {
                 viaje.subida,
                 id: 'subida',
                 glyph: Icons.hail,
-                color: Color(viaje.recorrido.colorValue),
+                colores: colores(viaje.recorrido),
                 label: l10n.boardHere,
-                status: status,
                 onTap: () => avisar(l10n.boardHere),
               ),
               _parada(
                 viaje.bajada,
                 id: 'bajada',
                 glyph: Icons.directions_walk,
-                color: Color(viaje.recorrido.colorValue),
+                colores: colores(viaje.recorrido),
                 label: l10n.alightHere,
-                status: status,
                 onTap: () => avisar(l10n.alightHere),
               ),
             ],
@@ -302,6 +290,7 @@ class MapaPasajero extends StatelessWidget {
                 sena,
                 ambos: ambos,
                 elegido: ambos || sena.sentido == sentidoSena,
+                colores: colores(sena.recorrido),
                 l10n: l10n,
               ),
             if (verPosicion)
@@ -332,14 +321,14 @@ class MapaPasajero extends StatelessWidget {
   MapMarker _terminal(
     Terminal terminal,
     int i,
-    Recorrido linea,
+    LineColors colores,
     ColorScheme scheme,
     AppLocalizations l10n,
   ) {
     final anillo = MarkerIcon.circle(
       diameter: 16,
-      color: const Color(0xFFFFFFFF),
-      borderColor: Color(linea.colorValue).withValues(alpha: 1),
+      color: colores.casing,
+      borderColor: colores.color,
       borderWidth: 4,
       shadow: const BoxShadow(
         color: Color(0x59000000),
@@ -372,9 +361,9 @@ class MapaPasajero extends StatelessWidget {
     PuntoDeSena sena, {
     required bool ambos,
     required bool elegido,
+    required LineColors colores,
     required AppLocalizations l10n,
   }) {
-    final color = Color(sena.recorrido.colorValue).withValues(alpha: 1);
     final hacia = ambos ? l10n.hailBothWays : destinoTexto(sena, l10n);
     return MapMarker(
       id: 'sena_${sena.sentido.name}',
@@ -385,8 +374,7 @@ class MapaPasajero extends StatelessWidget {
       icon: HailBadge(
         label: PuntosDeSena.etiqueta(sena.recorrido),
         detail: elegido ? hacia : '',
-        color: color,
-        textColor: AppStatusColors.onColorFor(color),
+        colors: colores,
       ),
       opacity: elegido ? 1 : 0.75,
       semanticLabel: '${l10n.hailHere}: $hacia',
@@ -398,9 +386,8 @@ class MapaPasajero extends StatelessWidget {
     LatLng punto, {
     required String id,
     required IconData glyph,
-    required Color color,
+    required LineColors colores,
     required String label,
-    required AppStatusColors status,
     required VoidCallback onTap,
   }) {
     return MapMarker(
@@ -408,11 +395,11 @@ class MapaPasajero extends StatelessWidget {
       point: punto,
       icon: MarkerIcon.circle(
         diameter: 32,
-        color: color,
-        borderColor: status.markerBorder,
+        color: colores.color,
+        borderColor: colores.casing,
         borderWidth: 3,
         glyph: glyph,
-        glyphColor: AppStatusColors.onColorFor(color),
+        glyphColor: colores.texto,
         glyphSize: 18,
         shadow: const BoxShadow(
           color: Color(0x59000000),

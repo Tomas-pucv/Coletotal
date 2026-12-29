@@ -19,10 +19,12 @@ import 'package:taxi1/services/street_index.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/theme/breakpoints.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/distance_format.dart';
 import 'package:taxi1/utils/polyline.dart';
 import 'package:taxi1/utils/tile_coords.dart';
 import 'package:taxi1/widgets/app_map.dart';
+import 'package:taxi1/widgets/insignia_linea.dart';
 import 'package:taxi1/widgets/line_suggestions_sheet.dart' show sentidoLabel;
 import 'package:taxi1/widgets/setting_tile.dart';
 import 'package:taxi1/widgets/state_views.dart';
@@ -165,14 +167,7 @@ class _RecorridosAdminScreenState extends State<RecorridosAdminScreen> {
                           final recorrido = recorridos[index];
                           return Card(
                             child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: Color(recorrido.colorValue),
-                                child: const Icon(
-                                  Icons.timeline,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
+                              leading: InsigniaLinea(recorrido),
                               title: Text(recorrido.nombre),
                               subtitle: Text(
                                 recorrido.activo
@@ -245,6 +240,11 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
   bool _nombreAutogenerado = false;
 
   late int _color;
+
+  LineColors get _colores => LineColors.para(
+    _color,
+    oscuro: Theme.of(context).brightness == Brightness.dark,
+  );
   late bool _activo;
   Sentido _sentido = Sentido.ida;
 
@@ -682,10 +682,10 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                   ),
                   leading: CircleAvatar(
                     radius: 14,
-                    backgroundColor: Color(_color),
+                    backgroundColor: _colores.color,
                     child: Text(
                       '${i + 1}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: TextStyle(color: _colores.texto, fontSize: 12),
                     ),
                   ),
                   title: Text(l10n.routePointLabel('${i + 1}')),
@@ -836,7 +836,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final status = AppStatusColors.of(context);
-    final color = Color(_color);
+    final color = _colores.color;
     final otro = _sentido == Sentido.ida ? Sentido.vuelta : Sentido.ida;
     final trazado = _trazados[_sentido]!;
     final puntos = _actuales;
@@ -1276,6 +1276,10 @@ class _ColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    LineColors tono(int color) => LineColors.para(
+      color,
+      oscuro: scheme.brightness == Brightness.dark,
+    );
 
     return Wrap(
       spacing: AppSpacing.sm,
@@ -1292,7 +1296,7 @@ class _ColorPicker extends StatelessWidget {
                 width: AppSpacing.minTapTarget,
                 height: AppSpacing.minTapTarget,
                 decoration: BoxDecoration(
-                  color: Color(color),
+                  color: tono(color).color,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: color == value
@@ -1302,7 +1306,7 @@ class _ColorPicker extends StatelessWidget {
                   ),
                 ),
                 child: color == value
-                    ? const Icon(Icons.check, color: Colors.white, size: 20)
+                    ? Icon(Icons.check, color: tono(color).texto, size: 20)
                     : null,
               ),
             ),

@@ -15,21 +15,18 @@ import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/services/route_service.dart';
-import 'package:taxi1/services/simulacion_flota_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_theme.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/polyline.dart';
 import 'package:taxi1/widgets/app_map.dart';
 
-/// Pruebas del muestreo dinámico de rutas por proximidad de colectivos:
-/// - Modo Radar (1 km): muestra las rutas de los colectivos cercanos; carga una
-///   línea cuando entra un vehículo al radio y la oculta cuando sale.
-/// - Modo Foco (2 km): al hacer clic en un vehículo muestra sólo su línea,
-///   incluye otros vehículos de esa misma línea hasta 2 km y oculta otras líneas.
-/// - Simulación de 3 vehículos en movimiento (`SimulacionFlotaService`).
+/// Qué muestra el mapa del pasajero y cómo se ve cada cosa.
 ///
-/// Y de cómo se ve cada cosa: los colectivos como autos, la línea en foco con
-/// sus dos sentidos lado a lado y sus terminales.
+/// - Sin nada elegido: todos los colectivos en servicio, estén donde estén, y
+///   un ícono por línea. Las líneas no se dibujan, salvo que se pida verlas.
+/// - Con una línea elegida (su ícono, uno de sus colectivos, la lista): sólo
+///   ella, con sus dos sentidos lado a lado, sus terminales y sus colectivos.
 void main() {
   final centro = kQuilpueCenter;
 
@@ -118,14 +115,12 @@ void main() {
   });
 
   setUp(() {
-    SimulacionFlotaService.instance.stop();
     LocationService.instance.debugSetPosition(centro);
     RecorridosService.instance.debugSetRecorridos([t, v1, v2]);
     FirebaseTelemetriaService.instance.debugSetColectivos(const []);
   });
 
   tearDown(() {
-    SimulacionFlotaService.instance.stop();
     RecorridosService.instance.clearSelection();
     RecorridosService.instance.debugSetRecorridos(const []);
     FirebaseTelemetriaService.instance.debugSetColectivos(const []);
@@ -133,169 +128,147 @@ void main() {
     LocationService.instance.debugSetPosition(null);
   });
 
-  testWidgets('sin colectivos cercanos en el radio de 1 km: el mapa queda '
-      'limpio, sin líneas encimadas', (tester) async {
-    // Un colectivo a ~1,5 km (fuera del radio base de 1 km).
+  ColectivoActivo colectivo(
+    String uid,
+    Recorrido? linea, {
+    String patente = 'BBCC10',
+    double alSur = 0,
+  }) => ColectivoActivo(
+    uid: uid,
+    idVehiculo: patente,
+    latitud: centro.latitude - alSur,
+    longitud: centro.longitude + 0.001,
+    recorridoId: linea?.id,
+    recorridoNombre: linea?.nombre,
+  );
+  // Un grado de latitud son unos 111 km.
+  const a15km = 0.135;
+
+  /// Los íconos de las líneas, por el nombre que llevan.
+  Map<String, MapMarker> iconos(WidgetTester tester) => {
+    for (final m in mapa(tester).markers)
+      if (m.icon case LineIcon(:final text)) text: m,
+  };
+
+  testWidgets('sin nada elegido se ven todos los colectivos, a cualquier '
+      'distancia, y ninguna línea dibujada', (tester) async {
     FirebaseTelemetriaService.instance.debugSetColectivos([
-      ColectivoActivo(
-        uid: 'lejos',
-        idVehiculo: 'ABCD12',
-        latitud: centro.latitude - 0.0135,
-        longitud: centro.longitude,
+      colectivo('cerca', t, alSur: 0.002),
+      colectivo('lejos', v1, alSur: a15km),
+      colectivo('sin_linea', null, alSur: 0.05),
+      // Un teléfono que todavía no tiene posición.
+      const ColectivoActivo(
+        uid: 'sin_gps',
+        idVehiculo: 'ZZZZ99',
+        latitud: 0,
+        longitud: 0,
         recorridoId: 't',
       ),
     ]);
     await tester.pumpWidget(app());
     await tester.pump();
 
+    expect(autos(tester), {
+      'colectivo_cerca',
+      'colectivo_lejos',
+      'colectivo_sin_linea',
+    });
     expect(mapa(tester).lines, isEmpty);
-    expect(mapa(tester).vehicles, isEmpty);
   });
 
-  testWidgets('con 2 colectivos cercanos (<= 1 km) aparecen sus rutas; si '
-      'entra uno nuevo se carga su línea y si sale desaparece', (tester) async {
-    final c1 = ColectivoActivo(
-      uid: 'c1',
-      idVehiculo: 'BBCC10',
-      latitud: centro.latitude - 0.002, // ~220 m
-      longitud: centro.longitude + 0.001,
-      recorridoId: 't',
-    );
-    final c2 = ColectivoActivo(
-      uid: 'c2',
-      idVehiculo: 'DDEE11',
-      latitud: centro.latitude - 0.003, // ~330 m
-      longitud: centro.longitude + 0.002,
-      recorridoId: 'v1',
-    );
-
-    FirebaseTelemetriaService.instance.debugSetColectivos([c1, c2]);
+  testWidgets('hay un ícono por línea, con o sin colectivos en servicio; '
+      'tocarlo la elige', (tester) async {
+    // Sin GPS no se pide ninguna ruta a pie por la red.
+    LocationService.instance.debugSetPosition(null);
     await tester.pumpWidget(app());
     await tester.pump();
 
-    // `t` tiene ida y vuelta (2 líneas) y `v1` sólo ida (1 línea) = 3 trazos.
-    expect(mapa(tester).lines, hasLength(3));
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-1']));
-    // En Modo Radar van sin flechas: son contexto.
-    expect(mapa(tester).lines.any((l) => l.arrows), isFalse);
-
-    // Entra un tercer vehículo de la variante V-2 al radio de 1 km (~450 m).
-    final c3 = ColectivoActivo(
-      uid: 'c3',
-      idVehiculo: 'FFGG12',
-      latitud: centro.latitude - 0.004,
-      longitud: centro.longitude + 0.003,
-      recorridoId: 'v2',
-    );
-    FirebaseTelemetriaService.instance.debugSetColectivos([c1, c2, c3]);
+    expect(iconos(tester).keys, unorderedEquals(['10 T', '10 V-1', '10 V-2']));
+    iconos(tester)['10 V-1']!.onTap!();
     await tester.pump();
 
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-1', '10 V-2']));
-
-    // Sale c2 del radio (se aleja a ~1,6 km): desaparece la línea 10 V-1.
-    final c2Lejos = c2.copyWith(latitud: centro.latitude - 0.015);
-    FirebaseTelemetriaService.instance.debugSetColectivos([c1, c2Lejos, c3]);
-    await tester.pump();
-
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-2']));
+    expect(RecorridosService.instance.selected?.id, 'v1');
+    expect(insignias(tester), {'10 V-1'});
+    // Con una elegida, los demás íconos sobran.
+    expect(iconos(tester), isEmpty);
   });
 
-  testWidgets('al hacer clic en un vehículo: muestra sólo su línea, expande '
-      'el radio al doble (2 km) para esa misma línea y permite volver', (
+  testWidgets('"Ver todas las líneas" las dibuja y las quita, y tocar una la '
+      'elige', (tester) async {
+    LocationService.instance.debugSetPosition(null);
+    await tester.pumpWidget(app());
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Ver todas las líneas'));
+    await tester.pump();
+    expect(insignias(tester), {'10 T', '10 V-1', '10 V-2'});
+    // Sin flechas ni sombras: son para comparar, no para seguir.
+    expect(mapa(tester).lines.any((l) => l.arrows || l.shadow), isFalse);
+
+    mapa(tester).lines.firstWhere((l) => l.badge?.text == '10 V-2').onTap!();
+    await tester.pump();
+    expect(RecorridosService.instance.selected?.id, 'v2');
+    expect(insignias(tester), {'10 V-2'});
+    // Con una elegida no hay nada que ofrecer.
+    expect(find.byTooltip('Ocultar las líneas').hitTestable(), findsNothing);
+
+    RecorridosService.instance.clearSelection();
+    await tester.pump();
+    expect(insignias(tester), {'10 T', '10 V-1', '10 V-2'});
+    await tester.tap(find.byTooltip('Ocultar las líneas'));
+    await tester.pump();
+    expect(mapa(tester).lines, isEmpty);
+  });
+
+  testWidgets('tocar un colectivo deja sólo su línea y los que la cubren, '
+      'aunque estén lejos; cerrar la tarjeta vuelve a mostrar todo', (
     tester,
   ) async {
-    // c1 (Línea 10 T) a 300 m; c1Lejos (misma Línea 10 T) a 1,5 km (entre 1 km
-    // y 2 km); cOtra (Línea 10 V-1) a 400 m.
-    final c1 = ColectivoActivo(
-      uid: 'c1',
-      idVehiculo: 'BBCC10',
-      latitud: centro.latitude - 0.0027,
-      longitud: centro.longitude + 0.001,
-      recorridoId: 't',
-      recorridoNombre: t.nombre,
-    );
-    final c1RadioDoble = ColectivoActivo(
-      uid: 'c1_2km',
-      idVehiculo: 'BBCC99',
-      latitud: centro.latitude - 0.0135, // ~1,5 km
-      longitud: centro.longitude + 0.001,
-      recorridoId: 't',
-      recorridoNombre: t.nombre,
-    );
-    final cOtra = ColectivoActivo(
-      uid: 'c_otra',
-      idVehiculo: 'DDEE11',
-      latitud: centro.latitude - 0.0035, // ~390 m
-      longitud: centro.longitude + 0.002,
-      recorridoId: 'v1',
-      recorridoNombre: v1.nombre,
-    );
-
     FirebaseTelemetriaService.instance.debugSetColectivos([
-      c1,
-      c1RadioDoble,
-      cOtra,
+      colectivo('c1', t, alSur: 0.0027),
+      colectivo('c1_lejos', t, patente: 'BBCC99', alSur: a15km),
+      colectivo('c_otra', v1, patente: 'DDEE11', alSur: 0.0035),
     ]);
     await tester.pumpWidget(app());
     await tester.pump();
+    expect(autos(tester), hasLength(3));
 
-    // En Modo Radar (1 km): se ven c1 y cOtra (y sus dos rutas), pero no
-    // c1_2km que está a 1,5 km.
-    expect(autos(tester), containsAll(['colectivo_c1', 'colectivo_c_otra']));
-    expect(autos(tester), isNot(contains('colectivo_c1_2km')));
-
-    // El pasajero toca el vehículo c1.
     auto(tester, 'colectivo_c1').onTap!();
     await tester.pump();
 
-    // Ahora sólo se dibuja la línea 10 T, con flechas de sentido y puntos de
-    // seña; se oculta el colectivo de la otra línea (c_otra) y aparece el
-    // compañero de la misma línea en el radio de 2 km (c1_2km).
     expect(RecorridosService.instance.selected?.id, 't');
-    expect(insignias(tester), equals({'10 T'}));
-    // Las flechas van en el sentido del punto de seña elegido; el otro
-    // queda tenue.
+    expect(insignias(tester), {'10 T'});
+    // Las flechas van en el sentido del punto de seña elegido.
     expect(mapa(tester).lines.last.arrows, isTrue);
-    expect(autos(tester), containsAll(['colectivo_c1', 'colectivo_c1_2km']));
-    expect(autos(tester), isNot(contains('colectivo_c_otra')));
+    expect(autos(tester), {'colectivo_c1', 'colectivo_c1_lejos'});
     expect(
       mapa(tester).markers.map((m) => m.id),
       containsAll(['sena_ida', 'sena_vuelta']),
     );
     expect(find.textContaining('BBCC·10'), findsOneWidget);
 
-    // Al cerrar la tarjeta con la X vuelve al Modo Radar (1 km).
     await tester.tap(find.byTooltip('Quitar recorrido'));
     await tester.pump();
     expect(RecorridosService.instance.selected, isNull);
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-1']));
+    expect(mapa(tester).lines, isEmpty);
+    expect(autos(tester), hasLength(3));
+    expect(iconos(tester), hasLength(3));
   });
 
-  testWidgets('los 3 vehículos de prueba de SimulacionFlotaService se mueven '
-      'y demuestran la entrada/salida del radio de 1 km', (tester) async {
-    SimulacionFlotaService.instance.start(centro: centro, conTimer: false);
+  testWidgets('el colectivo tocado sigue a la vista si su chofer cambia de '
+      'recorrido', (tester) async {
+    FirebaseTelemetriaService.instance.debugSetColectivos([colectivo('c1', t)]);
     await tester.pumpWidget(app());
     await tester.pump();
-
-    // En el paso 0, los 3 vehículos están dentro de 1 km (~200 m a ~500 m),
-    // por lo que aparecen las 3 rutas de prueba en el mapa.
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-1', '10 V-2']));
-    final posInicial1 = auto(tester, 'colectivo_sim_vehiculo_1').point;
-
-    // Al avanzar 9 pasos, los vehículos se desplazan y el vehículo 3 supera
-    // el radio de 1 km (~1,3 km), haciendo que su ruta 10 V-2 desaparezca en
-    // Modo Radar mientras 10 T y 10 V-1 siguen activas.
-    for (var i = 0; i < 9; i++) {
-      SimulacionFlotaService.instance.avanzarPaso();
-    }
+    auto(tester, 'colectivo_c1').onTap!();
     await tester.pump();
 
-    final movido = auto(tester, 'colectivo_sim_vehiculo_1');
-    expect(movido.point, isNot(equals(posInicial1)));
-    // Ya se movió: apunta hacia donde va, a lo largo de su línea (al sur o,
-    // de vuelta, al norte).
-    expect(movido.heading % 180, closeTo(0, 1));
-    expect(insignias(tester), unorderedEquals(['10 T', '10 V-1']));
+    FirebaseTelemetriaService.instance.debugSetColectivos([
+      colectivo('c1', v1),
+      colectivo('c2', v1),
+    ]);
+    await tester.pump();
+    expect(autos(tester), {'colectivo_c1'});
   });
 
   testWidgets('elegida desde lejos, no propone caminar 15 km: dice a cuánto '
@@ -334,7 +307,10 @@ void main() {
 
     final conLinea = auto(tester, 'colectivo_c1');
     expect(conLinea.heading, 135);
-    expect(conLinea.icon.ringColor, Color(t.colorValue));
+    expect(
+      conLinea.icon.ringColor,
+      LineColors.para(t.colorValue, oscuro: false).color,
+    );
     expect(conLinea.tag?.text, '10 T');
     expect(conLinea.onTap, isNotNull);
     // Sin línea: el verde de "en servicio", sin etiqueta y hacia el norte.
@@ -364,13 +340,14 @@ void main() {
 
     var lineas = mapa(tester).lines;
     expect(lineas, hasLength(2));
-    expect(lineas.every((l) => l.lane), isTrue);
-    // El punto de seña más cercano es el de la ida: va entera y encima, con
-    // las flechas; el regreso, tenue.
+    expect(lineas.every((l) => l.lane == MapLine.ownLane), isTrue);
+    final colores = LineColors.para(t.colorValue, oscuro: false);
+    // El punto de seña más cercano es el de la ida: va a todo color y encima,
+    // con las flechas; el regreso, en un tono claro.
     expect(lineas.last.points.first, t.ida.trazado.first);
-    expect(lineas.last.color.a, 1);
+    expect(lineas.last.color, colores.color);
     expect(lineas.last.arrows, isTrue);
-    expect(lineas.first.color.a, lessThan(1));
+    expect(lineas.first.color, colores.tenue);
     expect(lineas.first.arrows, isFalse);
 
     // Al cambiar de sentido en la tarjeta, cambia el que se resalta.
@@ -378,13 +355,13 @@ void main() {
     await tester.pump();
     lineas = mapa(tester).lines;
     expect(lineas.last.points.first, t.vuelta!.trazado.first);
-    expect(lineas.last.color.a, 1);
-    expect(lineas.first.color.a, lessThan(1));
+    expect(lineas.last.color, colores.color);
+    expect(lineas.first.color, colores.tenue);
 
     // Una línea sin regreso va sola, por el medio de la calle.
     RecorridosService.instance.select(v1);
     await tester.pump();
-    expect(mapa(tester).lines.single.lane, isFalse);
+    expect(mapa(tester).lines.single.lane, 0);
   });
 
   testWidgets('la línea en foco marca sus terminales con el nombre de la '

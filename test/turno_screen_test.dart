@@ -19,6 +19,7 @@ import 'package:taxi1/services/session_log_service.dart';
 import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_theme.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/polyline.dart';
 import 'package:taxi1/widgets/app_map.dart';
 
@@ -406,14 +407,13 @@ void main() {
     final autos = {for (final v in _mapa(tester).vehicles) v.id: v.icon};
     expect(
       autos['colectivo_con-linea']!.ringColor,
-      Color(kRecorridoColors.first),
+      LineColors.para(kRecorridoColors.first, oscuro: false).color,
     );
     expect(
       autos['colectivo_sin-linea']!.ringColor,
       AppStatusColors.light.disponible,
     );
-    // El disco es blanco en cualquier tema: los colores de las líneas son
-    // oscuros y sobre un disco oscuro no se distinguían.
+    // El disco es blanco en cualquier tema: el auto es negro.
     expect(autos.values.every((a) => a.borderColor == Colors.white), isTrue);
   });
 

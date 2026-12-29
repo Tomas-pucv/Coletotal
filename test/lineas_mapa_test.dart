@@ -3,13 +3,13 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/config/garita_config.dart';
 import 'package:taxi1/models/recorrido.dart';
-import 'package:taxi1/theme/app_colors.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/polyline.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/recorrido_lines.dart';
 
-/// Las líneas a la vista en el mapa del pasajero: sus dos sentidos lado a
-/// lado, insignias, flechas y cuánto resalta cada una.
+/// Las líneas a la vista en el mapa: la elegida, con sus dos sentidos lado a
+/// lado; todas a la vez, y el ícono de cada una.
 void main() {
   const lng = -71.4425;
 
@@ -57,22 +57,27 @@ void main() {
   });
 
   group('recorridoLines', () {
-    const status = AppStatusColors.light;
     final uno = linea('1');
+    final colores = LineColors.para(uno.colorValue, oscuro: false);
 
     test('los dos sentidos van lado a lado, cada uno por su carril', () {
-      final lineas = recorridoLines(uno, status, badge: true, arrows: true);
+      final lineas = recorridoLines(
+        uno,
+        oscuro: false,
+        badge: true,
+        arrows: true,
+      );
       expect(lineas, hasLength(2));
       // El regreso primero: en un cruce, la ida queda encima.
       final [regreso, ida] = lineas;
       expect(regreso.points.first, uno.vuelta!.trazado.first);
       expect(ida.points.first, uno.ida.trazado.first);
       for (final l in lineas) {
-        expect(l.lane, isTrue);
+        expect(l.lane, MapLine.ownLane);
         // Las flechas se corren medio carril: tienen que medir lo mismo.
         expect(l.width, MapLine.laneWidth);
         expect(l.borderWidth, MapLine.laneBorder);
-        expect(l.color.a, 1);
+        expect(l.color, colores.color);
         expect(l.arrows, isTrue);
         expect(l.shadow, isTrue);
         expect(l.dotted, isFalse);
@@ -82,53 +87,59 @@ void main() {
       expect(regreso.badge, isNull);
     });
 
-    test('el sentido destacado va entero y encima; el otro, tenue y sin '
+    test('el sentido destacado va a todo color y encima; el otro, claro y sin '
         'flechas', () {
       final lineas = recorridoLines(
         uno,
-        status,
+        oscuro: false,
         destacado: Sentido.vuelta,
         badge: true,
         arrows: true,
       );
       final [ida, regreso] = lineas;
       expect(ida.points.first, uno.ida.trazado.first);
-      expect(ida.color.a, lessThan(1));
-      expect(ida.borderColor.a, 0);
+      expect(ida.color, colores.tenue);
       expect(ida.arrows, isFalse);
       expect(ida.shadow, isFalse);
       expect(ida.badge, isNull);
-      expect(regreso.color.a, 1);
+      expect(regreso.color, colores.color);
       expect(regreso.arrows, isTrue);
       expect(regreso.badge?.text, '1');
       // Las dos siguen en su carril y miden lo mismo: quedan pegadas una a
       // la otra.
-      expect(lineas.every((l) => l.lane), isTrue);
+      expect(lineas.every((l) => l.lane == MapLine.ownLane), isTrue);
       expect(ida.width, regreso.width);
       expect(ida.borderWidth, regreso.borderWidth);
     });
 
     test('con un sentido, sólo ése y por el medio de la calle, aunque sea el '
         'regreso', () {
-      final lineas = recorridoLines(uno, status, sentido: Sentido.vuelta);
+      final lineas = recorridoLines(
+        uno,
+        oscuro: false,
+        sentido: Sentido.vuelta,
+      );
       expect(lineas, hasLength(1));
       expect(lineas.single.points.first, uno.vuelta!.trazado.first);
-      expect(lineas.single.lane, isFalse);
-      expect(lineas.single.color.a, 1);
+      expect(lineas.single.lane, 0);
+      expect(lineas.single.color, colores.color);
     });
 
     test('una línea sin regreso va sola, por el medio de la calle', () {
-      final lineas = recorridoLines(linea('2', conVuelta: false), status);
+      final lineas = recorridoLines(
+        linea('2', conVuelta: false),
+        oscuro: false,
+      );
       expect(lineas, hasLength(1));
-      expect(lineas.single.lane, isFalse);
+      expect(lineas.single.lane, 0);
     });
 
-    test('en un viaje, el tramo que se recorre va entero sobre el resto del '
-        'sentido, tenue', () {
+    test('en un viaje, el tramo que se recorre va a todo color sobre el resto '
+        'del sentido, claro', () {
       // La ida mide unos 5,56 km: de los 1.000 a los 3.000 m.
       final lineas = recorridoLines(
         uno,
-        status,
+        oscuro: false,
         sentido: Sentido.ida,
         tramo: (desde: 1000, hasta: 3000),
         badge: true,
@@ -137,10 +148,10 @@ void main() {
       expect(lineas, hasLength(2));
       final [resto, viaje] = lineas;
       expect(resto.points, uno.ida.trazado);
-      expect(resto.color.a, lessThan(1));
+      expect(resto.color, colores.tenue);
       expect(resto.arrows, isFalse);
       expect(resto.badge, isNull);
-      expect(viaje.color.a, 1);
+      expect(viaje.color, colores.color);
       expect(viaje.arrows, isTrue);
       expect(viaje.badge?.text, '1');
       expect(viaje.width, greaterThan(resto.width));
@@ -155,7 +166,7 @@ void main() {
     test('un tramo sin largo no deja la línea sin dibujar', () {
       final lineas = recorridoLines(
         uno,
-        status,
+        oscuro: false,
         sentido: Sentido.ida,
         tramo: (desde: 2000, hasta: 2000),
       );
@@ -163,26 +174,89 @@ void main() {
       expect(lineas.single.points, uno.ida.trazado);
     });
 
-    test('el contorno es claro también en el tema oscuro', () {
-      // Los colores de las líneas son oscuros: con el contorno oscuro del
-      // tema oscuro se perdían contra el mapa oscuro y el satélite.
-      for (final tema in [AppStatusColors.light, AppStatusColors.dark]) {
-        final ida = recorridoLines(uno, tema).last;
-        expect(ida.borderColor.computeLuminance(), greaterThan(0.9));
-      }
+    test('sobre un mapa oscuro cambian el tono y el contorno, también en la '
+        'insignia y las flechas', () {
+      final claro = recorridoLines(uno, oscuro: false, badge: true).last;
+      final oscuro = recorridoLines(uno, oscuro: true, badge: true).last;
+      expect(claro.borderColor.computeLuminance(), greaterThan(0.9));
+      expect(oscuro.borderColor.computeLuminance(), lessThan(0.05));
+      expect(
+        oscuro.color.computeLuminance(),
+        greaterThan(claro.color.computeLuminance()),
+      );
+      expect(oscuro.badge!.color, oscuro.color);
+      expect(oscuro.badge!.textColor, oscuro.borderColor);
+      // Las flechas se pintan con el contorno: una imagen por color.
+      expect(
+        LineArrow.de(oscuro).key,
+        isNot(LineArrow.de(claro).key),
+      );
     });
 
     test('tocar la línea o su insignia avisa', () {
       var tocada = 0;
-      for (final l in recorridoLines(uno, status, onTap: () => tocada++)) {
+      for (final l in recorridoLines(
+        uno,
+        oscuro: false,
+        onTap: () => tocada++,
+      )) {
         l.onTap!();
       }
       expect(tocada, 2);
     });
   });
 
+  group('todasLasLineas', () {
+    final uno = linea('1');
+    final dos = linea('2', conVuelta: false);
+
+    test('un trazo delgado por línea, lado a lado, sin flechas ni sombra', () {
+      final lineas = todasLasLineas([uno, dos], oscuro: false, onTap: (_) {});
+      // La 1 vuelve por la misma calle: no se dibuja dos veces.
+      expect(lineas, hasLength(2));
+      expect(lineas.map((l) => l.lane), [-0.5, 0.5]);
+      expect(lineas.map((l) => l.badge?.text), ['1', '2']);
+      for (final l in lineas) {
+        expect(l.width, lessThan(MapLine.laneWidth));
+        expect(l.arrows, isFalse);
+        expect(l.shadow, isFalse);
+      }
+    });
+
+    test('tocarla dice cuál es', () {
+      final tocadas = <String>[];
+      for (final l in todasLasLineas(
+        [uno, dos],
+        oscuro: false,
+        onTap: (r) => tocadas.add(r.id),
+      )) {
+        l.onTap!();
+      }
+      expect(tocadas, ['1', '2']);
+    });
+  });
+
+  test('iconosDeLineas: uno por línea, sobre su recorrido, y dice cuál es', () {
+    final uno = linea('1');
+    Recorrido? tocada;
+    final [icono] = iconosDeLineas(
+      [uno],
+      oscuro: false,
+      semanticLabel: (r) => r.nombre,
+      onTap: (r) => tocada = r,
+    );
+    expect((icono.icon as LineIcon).text, '1');
+    expect(icono.semanticLabel, 'Línea 1');
+    expect(
+      nearestOnPolyline(uno.ida.trazado, icono.point)!.metros,
+      lessThan(1),
+    );
+    icono.onTap!();
+    expect(tocada, uno);
+  });
+
   test('sin pedirlas, la línea va sin insignias ni flechas', () {
-    final lineas = recorridoLines(linea('1'), AppStatusColors.light);
+    final lineas = recorridoLines(linea('1'), oscuro: false);
     expect(lineas, hasLength(2));
     expect(lineas.every((l) => l.badge == null && !l.arrows), isTrue);
   });

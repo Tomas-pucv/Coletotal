@@ -12,6 +12,7 @@ import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/theme/breakpoints.dart';
 import 'package:taxi1/utils/distance_format.dart';
 import 'package:taxi1/utils/text_search.dart';
+import 'package:taxi1/widgets/insignia_linea.dart';
 import 'package:taxi1/widgets/state_views.dart';
 
 /// La pestaña Líneas: las líneas activas de la garita, de la que pasa más
@@ -202,10 +203,7 @@ class _LineaTile extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: Color(linea.colorValue),
-          child: const Icon(Icons.directions_car, color: Colors.white),
-        ),
+        leading: InsigniaLinea(linea),
         title: Text(linea.nombre),
         subtitle: detalles.isEmpty ? null : Text(detalles.join(' · ')),
         trailing: Icon(Icons.map_outlined, semanticLabel: l10n.lineShowOnMap),

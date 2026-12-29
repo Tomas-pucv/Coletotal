@@ -250,8 +250,6 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
   static const _vehiculos = 'app_vehiculos';
   static const _etiquetas = 'app_vehiculos_etiquetas';
 
-  static const _galon = LineArrow();
-
   /// Entre una flecha y la siguiente, en píxeles lógicos: las reparte
   /// MapLibre a lo largo de la línea, a esta distancia en cualquier zoom.
   static const double _espacioFlechas = 75;
@@ -382,8 +380,6 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     if (_accesible) unawaited(_actualizarSemanticas());
   }
 
-  bool get _hayFlechas => widget.lines.any((l) => l.arrows);
-
   // --- MapLibre ------------------------------------------------------------
 
   void _alCrear(ml.MapLibreMapController map) {
@@ -427,12 +423,28 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     'interpolate',
     ['linear'],
     ['zoom'],
-    11,
-    ['*', 0.55, valor],
+    10,
+    ['*', 0.35, valor],
+    13,
+    ['*', 0.65, valor],
     15,
     valor,
     18,
-    ['*', 1.5, valor],
+    ['*', 1.7, valor],
+  ];
+
+  /// Los autos y sus etiquetas, más chicos al alejar: con toda la flota a la
+  /// vista se tapaban entre ellos.
+  static const List<Object> _tamanoVehiculos = [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    11,
+    0.6,
+    13,
+    0.78,
+    15,
+    1,
   ];
 
   /// Capas de la app. Las líneas, sus flechas, el halo y el pulso van debajo
@@ -448,11 +460,6 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       '!',
       ['get', 'punteada'],
     ];
-    const porSuCarril = [
-      '==',
-      ['get', 'carril'],
-      true,
-    ];
     const conBorde = [
       '+',
       ['get', 'ancho'],
@@ -462,14 +469,12 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         ['get', 'borde'],
       ],
     ];
-    // Un carril va corrido a la derecha de su sentido la mitad de lo que mide:
-    // con el del sentido contrario por la misma calle quedan lado a lado, como
-    // las dos pistas de la calle.
+    // Las que comparten la calle van corridas, cada una por su carril (ver
+    // `MapLine.lane`).
     final corrida = _porZoom(const [
-      'case',
-      porSuCarril,
-      ['/', conBorde, 2],
-      0,
+      '*',
+      conBorde,
+      ['get', 'carril'],
     ]);
 
     await map.addGeoJsonSource(_lineas, vacio);
@@ -534,20 +539,35 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       _lineas,
       '${_lineas}_flechas',
       ml.SymbolLayerProperties(
-        iconImage: _galon.key,
+        iconImage: const ['get', 'flecha'],
         symbolPlacement: 'line',
         symbolSpacing: _espacioFlechas,
         iconRotationAlignment: 'map',
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
-        // Crecen con la línea.
-        iconSize: _porZoom(1),
+        // Crecen con la línea, pero de lejos se achican menos que ella: tienen
+        // que seguir leyéndose.
+        iconSize: const [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          13,
+          0.75,
+          15,
+          1,
+          18,
+          1.6,
+        ],
         // Hacia abajo de una flecha que apunta a la derecha es la derecha de
         // su sentido: el lado de su carril. MapLibre multiplica este corrimiento
         // por el tamaño del ícono, así que sigue al carril en cualquier zoom.
         iconOffset: const [
           'case',
-          porSuCarril,
+          [
+            '==',
+            ['get', 'carril'],
+            MapLine.ownLane,
+          ],
           [
             'literal',
             [0, MapLine.laneOffset],
@@ -559,7 +579,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         ],
       ),
       belowLayerId: debajoDe,
-      filter: ['get', 'flechas'],
+      filter: ['has', 'flecha'],
       // Más lejos, en una línea de pocos píxeles, serían puro ruido.
       minzoom: 13,
       enableInteraction: false,
@@ -700,6 +720,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         iconImage: ['get', 'icono'],
         iconOpacity: ['get', 'opacidad'],
         iconRotate: ['get', 'rumbo'],
+        iconSize: _tamanoVehiculos,
         iconRotationAlignment: 'map',
         iconPitchAlignment: 'map',
         iconAllowOverlap: true,
@@ -713,6 +734,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       ml.SymbolLayerProperties(
         iconImage: ['get', 'etiqueta'],
         iconOpacity: ['get', 'opacidad'],
+        iconSize: _tamanoVehiculos,
         iconAnchor: 'top',
         iconOffset: const [0, _bajoElAuto],
         iconAllowOverlap: true,
@@ -720,6 +742,8 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         symbolSortKey: ordenado,
       ),
       filter: ['has', 'etiqueta'],
+      // Más lejos no se leen, y el anillo del auto ya dice qué línea es.
+      minzoom: 12,
     );
   }
 
@@ -819,8 +843,8 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       for (final line in widget.lines) ...[
         if (line.dotted) line.dotIcon,
         ?line.badge,
+        if (line.arrows) LineArrow.de(line),
       ],
-      if (_hayFlechas) _galon,
     ];
     for (final icono in iconos) {
       if (_imagenes.contains(icono.key)) continue;
@@ -902,7 +926,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
               'punteada': line.dotted,
               'carril': line.lane,
               'sombra': line.shadow,
-              'flechas': line.arrows,
+              if (line.arrows) 'flecha': LineArrow.de(line).key,
               if (line.dotted) 'icono': line.dotIcon.key,
               if (line.badge case final badge?) ...{
                 'insignia': badge.key,

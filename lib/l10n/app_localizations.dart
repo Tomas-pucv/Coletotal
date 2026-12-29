@@ -157,6 +157,18 @@ abstract class AppLocalizations {
   /// **'Capas del mapa'**
   String get mapLayers;
 
+  /// No description provided for @mapAllLinesShow.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todas las líneas'**
+  String get mapAllLinesShow;
+
+  /// No description provided for @mapAllLinesHide.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar las líneas'**
+  String get mapAllLinesHide;
+
   /// No description provided for @moreSettings.
   ///
   /// In es, this message translates to:

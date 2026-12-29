@@ -4,7 +4,9 @@ import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/models/recorrido.dart';
 import 'package:taxi1/services/line_planner.dart';
 import 'package:taxi1/theme/app_spacing.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/distance_format.dart';
+import 'package:taxi1/widgets/insignia_linea.dart';
 
 /// Nombre del sentido, para mostrar.
 String sentidoLabel(Sentido sentido, AppLocalizations l10n) =>
@@ -156,15 +158,7 @@ class _SuggestionCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: Color(linea.colorValue),
-                    child: const Icon(
-                      Icons.directions_car,
-                      size: 14,
-                      color: Colors.white,
-                    ),
-                  ),
+                  InsigniaLinea(linea),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -195,7 +189,7 @@ class _SuggestionCard extends StatelessWidget {
               ),
               _Leg(
                 icon: Icons.directions_car,
-                color: Color(linea.colorValue),
+                color: LineColors.of(context, linea).color,
                 text:
                     '${l10n.suggestTakeLine(linea.nombre, sentidoLabel(suggestion.sentido, l10n).toLowerCase())}'
                     ' · ${l10n.suggestRide(formatDistance(suggestion.metrosEnColectivo, l10n))}',

@@ -74,7 +74,7 @@ class MapLine {
     this.borderColor = const Color(0x00000000),
     this.borderWidth = 0,
     this.dotted = false,
-    this.lane = false,
+    this.lane = 0,
     this.shadow = false,
     this.badge,
     this.badgeOpacity = 1,
@@ -82,12 +82,16 @@ class MapLine {
     this.onTap,
   });
 
-  /// Ancho y borde de una línea que va por su carril ([lane]).
-  static const double laneWidth = 5;
+  /// El carril propio de cada sentido, cuando se ven los dos: medio ancho a la
+  /// derecha del eje de la calle, como un auto por su pista.
+  static const double ownLane = 0.5;
+
+  /// Ancho y borde de una línea que va por su carril ([ownLane]).
+  static const double laneWidth = 6;
   static const double laneBorder = 1;
 
-  /// Cuánto se corre un carril del eje de su calle: la mitad de lo que mide
-  /// con sus bordes. Sus flechas se corren lo mismo.
+  /// Cuánto se corre [ownLane] del eje de su calle: la mitad de lo que mide con
+  /// sus bordes. Sus flechas se corren lo mismo.
   static const double laneOffset = laneWidth / 2 + laneBorder;
 
   final List<LatLng> points;
@@ -106,11 +110,11 @@ class MapLine {
   /// de los colectivos. Cada punto es un círculo de [width] con su borde.
   final bool dotted;
 
-  /// Por su carril: corrida a la derecha de su sentido (el orden de [points])
-  /// la mitad de su ancho, como un auto por su pista. Con la del sentido
-  /// contrario por la misma calle quedan lado a lado en vez de taparse. Tiene
-  /// que medir [laneWidth] con un borde de [laneBorder].
-  final bool lane;
+  /// Cuánto se corre del eje de la calle hacia la derecha de su sentido (el
+  /// orden de [points]), en anchos de esta línea con sus bordes. Así las que
+  /// comparten la calle quedan lado a lado en vez de taparse. Negativo es a la
+  /// izquierda.
+  final double lane;
 
   /// Con una sombra suave debajo, que la despega del mapa.
   final bool shadow;
@@ -121,7 +125,8 @@ class MapLine {
   final double badgeOpacity;
 
   /// Flechas chicas a lo largo de la línea, en el orden de [points]: hacia
-  /// dónde va el colectivo. Quietas: sólo en la línea elegida, no en todas.
+  /// dónde va el colectivo. Quietas: sólo en la línea elegida, no en todas, al
+  /// centro de la calle o en [ownLane].
   final bool arrows;
 
   /// Al tocar la línea o su insignia.

@@ -14,6 +14,7 @@ import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/patente.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/colectivo_marker.dart';
@@ -122,7 +123,7 @@ class _FlotaScreenState extends State<FlotaScreen> {
     final id = unidad.recorridoId;
     if (id != null) {
       final r = _recorridos.byId(id);
-      if (r != null) return Color(r.colorValue);
+      if (r != null) return LineColors.of(context, r).color;
     }
     return status.disponible;
   }
@@ -152,6 +153,7 @@ class _FlotaScreenState extends State<FlotaScreen> {
     }
 
     final unidades = _unidadesFiltradas;
+    final oscuro = theme.brightness == Brightness.dark;
     final ahora = _telemetria.serverNow();
     final seleccionada = _unidadSeleccionada;
     final linea = seleccionada?.recorridoId == null
@@ -195,7 +197,7 @@ class _FlotaScreenState extends State<FlotaScreen> {
                   // cubriendo: sus dos sentidos, cada uno con sus flechas.
                   lines: [
                     if (linea != null)
-                      ...recorridoLines(linea, status, arrows: true),
+                      ...recorridoLines(linea, oscuro: oscuro, arrows: true),
                   ],
                   // Los mismos autos que ve el pasajero: el anillo y la
                   // etiqueta dicen qué variante cubre cada unidad, y la
@@ -208,6 +210,7 @@ class _FlotaScreenState extends State<FlotaScreen> {
                         offline: unidad.seemsOffline(ahora),
                         primary: theme.colorScheme.primary,
                         l10n: l10n,
+                        oscuro: oscuro,
                         linea: lineaDeColectivo(unidad),
                         selected: _selected == unidad.uid,
                         onTap: () => _focus(unidad),

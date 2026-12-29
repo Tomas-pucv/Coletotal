@@ -4,6 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'package:taxi1/theme/line_colors.dart';
+import 'package:taxi1/widgets/map/map_objects.dart';
+
 /// Una imagen que la app dibuja y le entrega a MapLibre: el mapa es una vista
 /// nativa y no puede llevar widgets adentro.
 abstract interface class MapImage {
@@ -453,29 +456,32 @@ class TaggedIcon implements MapImage {
 
 /// Un punto de seña: una píldora del color de la línea con su [label] en
 /// negrita y [detail] más chico ("10 T · Hacia el centro"), y abajo una punta
-/// que termina en un punto blanco, justo en el centro de la imagen: ahí, en el
+/// que termina en un punto, justo en el centro de la imagen: ahí, en el
 /// mapa, se le hace la seña al colectivo.
 @immutable
 class HailBadge implements MapImage {
   const HailBadge({
     required this.label,
     required this.detail,
-    required this.color,
-    required this.textColor,
+    required this.colors,
   });
 
   final String label;
   final String detail;
-  final Color color;
-  final Color textColor;
+  final LineColors colors;
 
   static const double _alto = 26;
   static const double _punta = 7;
   static const double _sombra = 3;
 
   @override
-  String get key =>
-      ['sena', label, detail, color.toARGB32(), textColor.toARGB32()].join('_');
+  String get key => [
+    'sena',
+    label,
+    detail,
+    colors.color.toARGB32(),
+    colors.casing.toARGB32(),
+  ].join('_');
 
   @override
   Future<Uint8List> toPng(double devicePixelRatio) {
@@ -488,7 +494,7 @@ class HailBadge implements MapImage {
               fontSize: tamano,
               height: 1,
               fontWeight: peso,
-              color: textColor,
+              color: colors.texto,
             ),
           ),
         )..layout();
@@ -520,7 +526,7 @@ class HailBadge implements MapImage {
         BlurStyle.normal,
         Shadow.convertRadiusToSigma(_sombra - 1),
       );
-    final relleno = Paint()..color = color;
+    final relleno = Paint()..color = colors.color;
     canvas
       ..drawRRect(caja.shift(const Offset(0, 1)), sombra)
       ..drawRRect(caja, relleno)
@@ -530,9 +536,9 @@ class HailBadge implements MapImage {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
-          ..color = const Color(0xFFFFFFFF),
+          ..color = colors.casing,
       )
-      ..drawCircle(centro, 4.5, Paint()..color = const Color(0xFFFFFFFF))
+      ..drawCircle(centro, 4.5, Paint()..color = colors.casing)
       ..drawCircle(centro, 3, relleno);
     var x = _sombra + 10;
     final medio = _sombra + _alto / 2;
@@ -641,38 +647,127 @@ class LineBadge implements MapImage {
   }
 }
 
-/// Flecha que muestra hacia dónde va una línea. Apunta a la derecha, que en
-/// una imagen colocada sobre una línea es hacia adelante: MapLibre la gira con
-/// cada tramo. Una punta blanca rellena, con un contorno oscuro, para que se
-/// vea sobre cualquier color de línea y sobre el mapa claro u oscuro. Es del
-/// ancho de un carril ([MapLine.laneWidth]): no pisa al del sentido contrario.
-class LineArrow implements MapImage {
-  const LineArrow();
+/// El ícono de una línea en el mapa sin nada elegido: una píldora de su color
+/// con su nombre ("10 T"). Más grande que una [LineBadge], porque es un botón:
+/// el borde transparente completa los 48 px que necesita el dedo.
+@immutable
+class LineIcon implements MapImage {
+  const LineIcon({required this.text, required this.colors});
 
-  static const double _lado = 12;
+  final String text;
+  final LineColors colors;
+
+  static const double _alto = 30;
+  static const double _sombra = 4;
+  static const double _toque = 48;
+  static const double _glifo = 17;
 
   @override
-  String get key => 'flecha_carril';
+  String get key => [
+    'icono_linea',
+    text,
+    colors.color.toARGB32(),
+    colors.casing.toARGB32(),
+  ].join('_');
+
+  @override
+  Future<Uint8List> toPng(double devicePixelRatio) {
+    TextPainter pintor(String texto, TextStyle estilo) => TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: texto,
+        style: estilo.copyWith(height: 1, color: colors.texto),
+      ),
+    )..layout();
+    const icono = Icons.route;
+    final glifo = pintor(
+      String.fromCharCode(icono.codePoint),
+      TextStyle(
+        fontFamily: icono.fontFamily,
+        package: icono.fontPackage,
+        fontSize: _glifo,
+      ),
+    );
+    final rotulo = pintor(
+      text,
+      const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+    );
+    final anchoPildora = 9 + glifo.width + 5 + rotulo.width + 11;
+    final ancho = math.max(_toque, anchoPildora + 2 * _sombra);
+    final centro = Offset(ancho / 2, _toque / 2);
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(devicePixelRatio);
+    final caja = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: centro, width: anchoPildora, height: _alto),
+      const Radius.circular(_alto / 2),
+    );
+    canvas
+      ..drawRRect(
+        caja.shift(const Offset(0, 1.5)),
+        Paint()
+          ..color = const Color(0x66000000)
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            Shadow.convertRadiusToSigma(_sombra - 1),
+          ),
+      )
+      ..drawRRect(caja, Paint()..color = colors.casing)
+      ..drawRRect(caja.deflate(2), Paint()..color = colors.color);
+    glifo
+      ..paint(canvas, Offset(caja.left + 9, centro.dy - glifo.height / 2))
+      ..dispose();
+    rotulo
+      ..paint(
+        canvas,
+        Offset(caja.right - 11 - rotulo.width, centro.dy - rotulo.height / 2),
+      )
+      ..dispose();
+    return _aPng(
+      recorder.endRecording(),
+      ancho * devicePixelRatio,
+      _toque * devicePixelRatio,
+    );
+  }
+}
+
+/// Flecha que muestra hacia dónde va una línea. Apunta a la derecha, que en
+/// una imagen colocada sobre una línea es hacia adelante: MapLibre la gira con
+/// cada tramo. Es un galón del [color] que se lee sobre la línea, con un borde
+/// del color de ella ([halo]): sobresale un poco, porque metida dentro de la
+/// línea no se distinguía.
+@immutable
+class LineArrow implements MapImage {
+  const LineArrow({required this.color, required this.halo});
+
+  /// La de [line]: del color de su contorno, bordeada del suyo.
+  LineArrow.de(MapLine line) : color = line.borderColor, halo = line.color;
+
+  final Color color;
+  final Color halo;
+
+  static const double _lado = 20;
+
+  @override
+  String get key => 'flecha_${color.toARGB32()}_${halo.toARGB32()}';
 
   @override
   Future<Uint8List> toPng(double devicePixelRatio) {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(devicePixelRatio);
-    final punta = ui.Path()
-      ..moveTo(4.3, 3.7)
-      ..lineTo(8.1, 6)
-      ..lineTo(4.3, 8.3)
-      ..close();
-    // El trazo redondea las esquinas de la punta.
+    final galon = ui.Path()
+      ..moveTo(7, 5)
+      ..lineTo(12.5, 10)
+      ..lineTo(7, 15);
     Paint trazo(Color color, double ancho) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = ancho
+      ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = color;
     canvas
-      ..drawPath(punta, trazo(const Color(0x52000000), 2.2))
-      ..drawPath(punta, trazo(const Color(0xFFFFFFFF), 0.9))
-      ..drawPath(punta, Paint()..color = const Color(0xFFFFFFFF));
+      ..drawPath(galon, trazo(halo, 6.5))
+      ..drawPath(galon, trazo(color, 3));
     final pixeles = _lado * devicePixelRatio;
     return _aPng(recorder.endRecording(), pixeles, pixeles);
   }

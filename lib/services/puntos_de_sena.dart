@@ -113,8 +113,28 @@ abstract final class PuntosDeSena {
   /// que alejar tanto el mapa.
   ///
   /// Depende sólo de los trazados: el ícono no se mueve con el pasajero ni con
-  /// el mapa.
+  /// el mapa. Por eso se calcula una vez: el mapa se redibuja con cada posición
+  /// de cada colectivo, y compara todos los trazados con todos.
   static Map<String, LatLng> lugaresDeIconos(List<Recorrido> lineas) {
+    final clave = claveDeTrazados(lineas);
+    if (clave != _claveIconos) {
+      _iconos = _ubicarIconos(lineas);
+      _claveIconos = clave;
+    }
+    return _iconos;
+  }
+
+  static String? _claveIconos;
+  static Map<String, LatLng> _iconos = const {};
+
+  /// Cambia sólo si cambia algún trazado de [lineas], o su orden.
+  static String claveDeTrazados(List<Recorrido> lineas) => [
+    for (final r in lineas)
+      for (final (sentido, t) in r.trayectos)
+        '${r.id}:${sentido.name}:${t.trazado.length}:${t.geometria.hashCode}',
+  ].join('|');
+
+  static Map<String, LatLng> _ubicarIconos(List<Recorrido> lineas) {
     final todos = [
       for (final r in lineas)
         for (final (_, t) in r.trayectos) ...t.trazado,

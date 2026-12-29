@@ -1,6 +1,4 @@
-
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
@@ -12,8 +10,10 @@ import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/services/route_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/distance_format.dart';
 import 'package:taxi1/utils/patente.dart';
+import 'package:taxi1/widgets/insignia_linea.dart';
 import 'package:taxi1/widgets/line_suggestions_sheet.dart';
 import 'package:taxi1/widgets/map_overlay_card.dart';
 import 'package:taxi1/widgets/metric_chip.dart';
@@ -40,7 +40,7 @@ class ColectivoSheet extends StatelessWidget {
     final id = colectivo.recorridoId;
     final linea = id == null ? null : RecorridosService.instance.byId(id);
     final estadoColor = linea != null
-        ? Color(linea.colorValue).withValues(alpha: 1)
+        ? LineColors.of(context, linea).color
         : status.disponible;
     final antiguedad = colectivo.antiguedad(ahora);
 
@@ -202,7 +202,7 @@ class SenaCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final color = Color(linea.colorValue).withValues(alpha: 1);
+    final color = LineColors.of(context, linea).color;
     final elegida = senas.where((s) => s.sentido == sentido).firstOrNull;
     final mostrar = senasAMostrar(senas, sentido);
     final ambos = mostrar.length == 1 && mostrar.first.$2;
@@ -218,17 +218,7 @@ class SenaCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: color,
-                child: Text(
-                  linea.sigla,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppStatusColors.onColorFor(color),
-                  ),
-                ),
-              ),
+              InsigniaLinea(linea),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
@@ -345,15 +335,7 @@ class TripCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: Color(linea.colorValue),
-                child: const Icon(
-                  Icons.directions_car,
-                  size: 16,
-                  color: Colors.white,
-                ),
-              ),
+              InsigniaLinea(linea),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(

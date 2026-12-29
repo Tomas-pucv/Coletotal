@@ -22,10 +22,12 @@ import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/theme/breakpoints.dart';
+import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/navegacion.dart';
 import 'package:taxi1/utils/tile_coords.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/colectivo_marker.dart';
+import 'package:taxi1/widgets/insignia_linea.dart';
 import 'package:taxi1/widgets/map_overlay_card.dart';
 import 'package:taxi1/widgets/map_style_sheet.dart';
 import 'package:taxi1/widgets/recorrido_lines.dart';
@@ -540,7 +542,11 @@ class _TurnoScreenState extends State<TurnoScreen> {
         padding: const EdgeInsets.only(left: AppSpacing.md),
         child: Row(
           children: [
-            Icon(Icons.circle, size: 10, color: Color(linea.colorValue)),
+            Icon(
+              Icons.circle,
+              size: 10,
+              color: LineColors.of(context, linea).color,
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
@@ -705,7 +711,7 @@ class _TurnoScreenState extends State<TurnoScreen> {
                   size: 12,
                   color: recorrido == null
                       ? scheme.outline
-                      : Color(recorrido.colorValue),
+                      : LineColors.of(context, recorrido).color,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -754,10 +760,7 @@ class _TurnoScreenState extends State<TurnoScreen> {
             ),
             for (final r in opciones)
               ListTile(
-                leading: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: Color(r.colorValue),
-                ),
+                leading: InsigniaLinea(r),
                 title: Text(r.nombre),
                 selected: actual?.id == r.id,
                 onTap: () => Navigator.pop(context, _RecorridoChoice(r)),
@@ -891,7 +894,6 @@ class _MapaTurno extends StatelessWidget {
         final turno = TurnoService.instance;
         final recorridos = RecorridosService.instance;
         final l10n = AppLocalizations.of(context)!;
-        final status = AppStatusColors.of(context);
         final scheme = Theme.of(context).colorScheme;
         final position = location.position;
         final ahora = telemetria.serverNow();
@@ -899,8 +901,8 @@ class _MapaTurno extends StatelessWidget {
         // El chofer es la flecha: su propio colectivo no se dibuja encima.
         final otros = colectivosVisibles(
           telemetria.state.value.colectivos,
-          position ?? kQuilpueCenter,
         ).where((c) => c.uid != auth.uid);
+        final oscuro = mapaOscuro(context, style);
         final elegida = recorridos.selected ?? turno.recorridoAsignado;
 
         return AppMap(
@@ -929,7 +931,7 @@ class _MapaTurno extends StatelessWidget {
             if (elegida != null)
               ...recorridoLines(
                 elegida,
-                status,
+                oscuro: oscuro,
                 sentido: recorridos.selected != null
                     ? recorridos.selectedSentido
                     : null,
@@ -948,6 +950,7 @@ class _MapaTurno extends StatelessWidget {
                 offline: c.seemsOffline(ahora),
                 primary: scheme.primary,
                 l10n: l10n,
+                oscuro: oscuro,
                 linea: lineaDeColectivo(c),
               ),
           ],

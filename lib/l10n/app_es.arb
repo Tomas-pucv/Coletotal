@@ -14,6 +14,8 @@
   "recenterInactive": "Centrar en mi ubicación",
   "telemetryUnavailable": "No se pudo cargar la posición de los colectivos.",
   "mapLayers": "Capas del mapa",
+  "mapAllLinesShow": "Ver todas las líneas",
+  "mapAllLinesHide": "Ocultar las líneas",
   "moreSettings": "Más ajustes",
 
   "veryClose": "Muy cerca",

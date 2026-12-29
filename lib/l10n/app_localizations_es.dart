@@ -44,6 +44,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mapLayers => 'Capas del mapa';
 
   @override
+  String get mapAllLinesShow => 'Ver todas las líneas';
+
+  @override
+  String get mapAllLinesHide => 'Ocultar las líneas';
+
+  @override
   String get moreSettings => 'Más ajustes';
 
   @override
