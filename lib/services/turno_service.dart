@@ -10,6 +10,7 @@ import 'package:taxi1/services/firebase_telemetria_service.dart';
 import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
+import 'package:taxi1/services/segundo_plano.dart';
 import 'package:taxi1/services/session_log_service.dart';
 
 /// Por qué no se pudo entrar en servicio.
@@ -50,10 +51,31 @@ class TurnoService extends ChangeNotifier {
   bool _bound = false;
   bool _cancelRequested = false;
   String? _recorridoId;
+  TurnoInterrumpido? _interrumpido;
+
+  /// Hasta cuándo se ofrece continuar un turno cortado. Más tarde ya es otra
+  /// jornada.
+  static const Duration vigenciaInterrumpido = Duration(hours: 12);
 
   bool get enTurno => _enTurno;
   TurnoIssue get issue => _issue;
   bool get busy => _busy;
+
+  /// El turno de este chofer que se cortó porque la app se cerró, si todavía
+  /// tiene sentido continuarlo. Se ofrece y no se retoma solo: volver a
+  /// compartir la ubicación lo decide el chofer.
+  TurnoInterrumpido? get interrumpido {
+    final turno = _interrumpido;
+    if (turno == null || _enTurno) return null;
+    final profile = _auth.profile;
+    if (profile == null ||
+        profile.rol != UserRole.colectivero ||
+        turno.uid != profile.uid) {
+      return null;
+    }
+    final hace = DateTime.now().difference(turno.fin);
+    return hace > vigenciaInterrumpido ? null : turno;
+  }
 
   /// Momento de la última posición confirmada por el servidor.
   ValueListenable<DateTime?> get ultimoEnvio => _telemetria.ultimoEnvio;
@@ -102,10 +124,25 @@ class TurnoService extends ChangeNotifier {
     // Recupera cualquier sesión de turno interrumpida y sincroniza pendientes.
     final log = SessionLogService.instance;
     unawaited(
-      log.recuperarSesionHuerfana().then(
-        (_) => log.sincronizarSesionesPendientes(uid: _auth.uid),
-      ),
+      log.recuperarSesionHuerfana().then((turno) {
+        if (turno != null && !_enTurno) {
+          _interrumpido = turno;
+          notifyListeners();
+        }
+        return log.sincronizarSesionesPendientes(uid: _auth.uid);
+      }),
     );
+  }
+
+  /// El chofer no quiere seguir con el turno que se cortó: se deja de ofrecer y
+  /// el colectivo sale del mapa.
+  Future<void> descartarInterrumpido() async {
+    final turno = _interrumpido;
+    if (turno == null) return;
+    _interrumpido = null;
+    notifyListeners();
+    final uid = turno.uid;
+    if (uid != null && uid == _auth.uid) await _telemetria.quitarDelMapa(uid);
   }
 
   void _onAuthChanged() {
@@ -231,6 +268,7 @@ class TurnoService extends ChangeNotifier {
         recorridoNombre: recorrido?.nombre,
       );
       _enTurno = true;
+      _interrumpido = null;
 
       await SessionLogService.instance.iniciarSesionTurno(
         uid: profile.uid,
@@ -238,6 +276,7 @@ class TurnoService extends ChangeNotifier {
         garitaId: profile.garitaId,
         recorridoId: recorrido?.id,
         recorridoNombre: recorrido?.nombre,
+        telefono: await SegundoPlano.telefono(),
       );
     } catch (e) {
       debugPrint('TurnoService: no se pudo iniciar el turno: $e');
@@ -280,6 +319,13 @@ class TurnoService extends ChangeNotifier {
   @visibleForTesting
   void debugSetEnTurno(bool enTurno) {
     _enTurno = enTurno;
+    notifyListeners();
+  }
+
+  /// Simula un turno cortado. Sólo para tests de pantallas.
+  @visibleForTesting
+  void debugSetInterrumpido(TurnoInterrumpido? turno) {
+    _interrumpido = turno;
     notifyListeners();
   }
 }

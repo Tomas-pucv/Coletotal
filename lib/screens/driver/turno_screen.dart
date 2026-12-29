@@ -17,6 +17,7 @@ import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/services/segundo_plano.dart';
+import 'package:taxi1/services/session_log_service.dart' show TurnoInterrumpido;
 import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
@@ -216,31 +217,47 @@ class _TurnoScreenState extends State<TurnoScreen> {
 
   /// Antes de transmitir: el consentimiento la primera vez, y lo que el turno
   /// necesita para seguir con la pantalla bloqueada o en otra app (ver
-  /// [SegundoPlano]). En Xiaomi, además, un aviso para dejar la app sin
-  /// restricciones, una sola vez.
+  /// [SegundoPlano]). En las marcas que cortan a las apps por su cuenta,
+  /// además, los pasos para evitarlo, una sola vez.
   Future<void> _iniciarTurno() async {
     if (!await _aceptarConsentimiento(AppLocalizations.of(context)!)) return;
-    final avisoXiaomi = await SegundoPlano.preparar();
+    final marca = await SegundoPlano.preparar();
     if (!mounted) return;
     await _turno.iniciarTurno();
-    if (!mounted || !avisoXiaomi || !_turno.enTurno) return;
-    await SegundoPlano.marcarAvisoXiaomi();
-    if (!mounted) return;
+    if (!mounted || marca == null || !_turno.enTurno) return;
+    await SegundoPlano.marcarGuiaMostrada();
+    if (mounted) await _mostrarGuia(marca);
+  }
+
+  /// Los pasos para que el teléfono no corte el turno, según su marca.
+  Future<void> _mostrarGuia(MarcaConRestricciones? marca) async {
     final l10n = AppLocalizations.of(context)!;
+    final pasos = switch (marca) {
+      MarcaConRestricciones.xiaomi => l10n.turnoGuideXiaomi,
+      MarcaConRestricciones.samsung => l10n.turnoGuideSamsung,
+      MarcaConRestricciones.huawei => l10n.turnoGuideHuawei,
+      MarcaConRestricciones.oppo => l10n.turnoGuideOppo,
+      MarcaConRestricciones.vivo => l10n.turnoGuideVivo,
+      MarcaConRestricciones.motorola => l10n.turnoGuideMotorola,
+      null => l10n.turnoGuideGeneral,
+    };
     final abrir = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.battery_alert_outlined),
-        title: Text(l10n.turnoXiaomiTitle),
-        content: Text(l10n.turnoXiaomiBody),
+        title: Text(l10n.turnoGuideTitle),
+        scrollable: true,
+        content: Text(
+          '${l10n.turnoGuideIntro}\n\n$pasos\n\n${l10n.turnoGuideNote}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.turnoXiaomiLater),
+            child: Text(l10n.turnoGuideLater),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.turnoXiaomiOpen),
+            child: Text(l10n.turnoGuideOpen),
           ),
         ],
       ),
@@ -457,31 +474,52 @@ class _TurnoScreenState extends State<TurnoScreen> {
                 visualDensity: VisualDensity.compact,
                 onPressed: _nav.openDrawer,
               ),
-              Icon(
-                Icons.circle,
-                size: 10,
-                color: activo ? status.disponible : scheme.outline,
-              ),
-              const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: activo ? l10n.turnoOn : l10n.turnoOff,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      if (activo && linea != null)
-                        TextSpan(
-                          text: ' · ${linea.nombre}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                child: _SegunSenal(
+                  builder: (context, corte) {
+                    // "En servicio" sólo si de verdad se está transmitiendo.
+                    final cortado = activo && corte != null;
+                    return Row(
+                      children: [
+                        Icon(
+                          cortado ? Icons.error : Icons.circle,
+                          size: cortado ? 16 : 10,
+                          color: cortado
+                              ? scheme.error
+                              : activo
+                              ? status.disponible
+                              : scheme.outline,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: cortado
+                                      ? l10n.turnoNotSending
+                                      : activo
+                                      ? l10n.turnoOn
+                                      : l10n.turnoOff,
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                if (activo && linea != null)
+                                  TextSpan(
+                                    text: ' · ${linea.nombre}',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -530,6 +568,27 @@ class _TurnoScreenState extends State<TurnoScreen> {
   Widget _panelFueraDeTurno(AppLocalizations l10n) {
     final theme = Theme.of(context);
     final issue = _issueMessage(l10n);
+    final cortado = _turno.interrumpido;
+    if (cortado != null) {
+      return _TarjetaInferior(
+        aviso: issue,
+        child: _TurnoCortado(
+          turno: cortado,
+          ocupado: _turno.busy,
+          onContinuar: _iniciarTurno,
+          onTerminar: _turno.descartarInterrumpido,
+          onAyuda: () async {
+            final telefono = await SegundoPlano.telefono();
+            if (!mounted) return;
+            await _mostrarGuia(
+              MarcaConRestricciones.deFabricante(
+                telefono['fabricante'] as String?,
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     return _TarjetaInferior(
       aviso: issue,
@@ -905,30 +964,143 @@ class _RecorridoChoice {
   final Recorrido? recorrido;
 }
 
-/// Sin conexión, el aviso de que la posición se enviará al volver la señal.
-/// Con conexión no se muestra nada: "En servicio" ya dice que se transmite.
+/// Por qué los pasajeros no están viendo moverse al colectivo.
+enum _Corte { gps, gpsApagado, red }
+
+/// Se redibuja al perder o recuperar el GPS o la conexión, sin redibujar toda
+/// la pantalla.
+class _SegunSenal extends StatelessWidget {
+  const _SegunSenal({required this.builder});
+
+  final Widget Function(BuildContext context, _Corte? corte) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = LocationService.instance;
+    final conectado = TurnoService.instance.conectado;
+    return ListenableBuilder(
+      listenable: Listenable.merge([location, conectado]),
+      builder: (context, _) => builder(
+        context,
+        // El GPS primero: es lo que el chofer puede arreglar.
+        location.gpsPerdido
+            ? location.issue == LocationIssue.serviceDisabled
+                  ? _Corte.gpsApagado
+                  : _Corte.gps
+            : conectado.value
+            ? null
+            : _Corte.red,
+      ),
+    );
+  }
+}
+
+/// En turno, por qué no se está transmitiendo. Sin esto el chofer seguía
+/// leyendo "En servicio" mientras los pasajeros no lo veían.
 class _AvisoSinSenal extends StatelessWidget {
   const _AvisoSinSenal();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return ValueListenableBuilder<bool>(
-      valueListenable: TurnoService.instance.conectado,
-      builder: (context, conectado, _) => conectado
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                0,
-                0,
-                AppSpacing.sm,
-              ),
-              child: InlineNotice(
-                icon: Icons.signal_cellular_connected_no_internet_0_bar,
-                message: l10n.turnoOffline,
-              ),
+    return _SegunSenal(
+      builder: (context, corte) {
+        if (corte == null) return const SizedBox.shrink();
+        final (icono, mensaje) = switch (corte) {
+          _Corte.gps => (Icons.gps_not_fixed, l10n.turnoNoGps),
+          _Corte.gpsApagado => (Icons.gps_off, l10n.turnoGpsOff),
+          _Corte.red => (
+            Icons.signal_cellular_connected_no_internet_0_bar,
+            l10n.turnoOffline,
+          ),
+        };
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            0,
+            0,
+            AppSpacing.sm,
+          ),
+          child: Semantics(
+            liveRegion: true,
+            child: InlineNotice(icon: icono, message: mensaje),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// La app se cerró en pleno turno: cuándo, por qué si se sabe, y si se quiere
+/// seguir transmitiendo.
+class _TurnoCortado extends StatelessWidget {
+  const _TurnoCortado({
+    required this.turno,
+    required this.ocupado,
+    required this.onContinuar,
+    required this.onTerminar,
+    required this.onAyuda,
+  });
+
+  final TurnoInterrumpido turno;
+  final bool ocupado;
+  final VoidCallback onContinuar;
+  final VoidCallback onTerminar;
+  final VoidCallback onAyuda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final hora = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(turno.fin),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    final motivo = switch (turno.motivo) {
+      'LOW_MEMORY' => l10n.turnoCutMemory,
+      'CRASH' || 'CRASH_NATIVE' || 'ANR' => l10n.turnoCutCrash,
+      'USER_REQUESTED' || 'USER_STOPPED' => l10n.turnoCutClosed,
+      _ => null,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.turnoCutTitle(hora), style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            motivo == null ? l10n.turnoCutBody : '$motivo ${l10n.turnoCutBody}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton.icon(
+            onPressed: ocupado ? null : onContinuar,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, TurnoScreen.altoControles),
+            ),
+            icon: ocupado
+                ? const _Girando()
+                : const Icon(Icons.navigation, size: 20),
+            label: Text(l10n.turnoCutContinue),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              TextButton(onPressed: onAyuda, child: Text(l10n.turnoCutHelp)),
+              TextButton(
+                onPressed: ocupado ? null : onTerminar,
+                child: Text(l10n.turnoCutEnd),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

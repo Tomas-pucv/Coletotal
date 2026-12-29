@@ -476,6 +476,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Transmitiendo tu posición a los pasajeros';
 
   @override
+  String get turnoNotificationNoGps =>
+      'Sin GPS: los pasajeros te ven donde estabas';
+
+  @override
   String get turnoOffline =>
       'Sin señal: tu posición se enviará apenas vuelva la conexión.';
 
@@ -509,17 +513,86 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnoView3d => 'Vista de navegación';
 
   @override
-  String get turnoXiaomiTitle => 'Para que tu turno no se corte';
+  String get turnoGuideTitle => 'Para que tu turno no se corte';
 
   @override
-  String get turnoXiaomiBody =>
-      'En los teléfonos Xiaomi, abre los ajustes de ColeTotal, deja «Ahorro de batería» en «Sin restricciones» y activa el «Inicio automático». Si no, el teléfono corta la conexión al bloquear la pantalla y los pasajeros dejan de ver tu colectivo.';
+  String get turnoGuideIntro =>
+      'Este teléfono puede cerrar la app o cortarle la conexión con la pantalla bloqueada, y los pasajeros dejan de ver tu colectivo.';
 
   @override
-  String get turnoXiaomiOpen => 'Abrir ajustes';
+  String get turnoGuideXiaomi =>
+      'Abre los ajustes de ColeTotal, deja «Ahorro de batería» en «Sin restricciones» y activa el «Inicio automático».';
 
   @override
-  String get turnoXiaomiLater => 'Ahora no';
+  String get turnoGuideSamsung =>
+      'Abre los ajustes de ColeTotal, entra a «Batería» y elige «Sin restricciones». Después, en los ajustes de batería del teléfono, agrega ColeTotal a la lista de aplicaciones que nunca se suspenden.';
+
+  @override
+  String get turnoGuideHuawei =>
+      'En los ajustes de batería del teléfono, entra a «Inicio de aplicaciones», quita la administración automática de ColeTotal y deja activadas todas sus opciones.';
+
+  @override
+  String get turnoGuideOppo =>
+      'Abre los ajustes de ColeTotal, entra al uso de batería y permite que funcione en segundo plano. Si aparece, activa también el inicio automático.';
+
+  @override
+  String get turnoGuideVivo =>
+      'En los ajustes de batería del teléfono, permite el consumo alto en segundo plano para ColeTotal. En los ajustes de la aplicación, activa el inicio automático.';
+
+  @override
+  String get turnoGuideMotorola =>
+      'Abre los ajustes de ColeTotal, entra al uso de batería y elige «Sin restricciones».';
+
+  @override
+  String get turnoGuideGeneral =>
+      'Abre los ajustes de ColeTotal, entra a «Batería» y elige la opción sin restricciones.';
+
+  @override
+  String get turnoGuideNote => 'Los nombres pueden cambiar según el modelo.';
+
+  @override
+  String get turnoGuideOpen => 'Abrir ajustes';
+
+  @override
+  String get turnoGuideLater => 'Ahora no';
+
+  @override
+  String get turnoNotSending => 'Sin transmitir';
+
+  @override
+  String get turnoNoGps =>
+      'Sin GPS: los pasajeros te ven donde estabas. Buscando la señal…';
+
+  @override
+  String get turnoGpsOff =>
+      'El GPS está apagado. Enciéndelo para que los pasajeros te vean.';
+
+  @override
+  String turnoCutTitle(String hora) {
+    return 'Tu turno se cortó a las $hora';
+  }
+
+  @override
+  String get turnoCutBody =>
+      'Los pasajeros ya no ven tu colectivo. ¿Quieres seguir transmitiendo?';
+
+  @override
+  String get turnoCutMemory => 'Al teléfono le faltó memoria y cerró la app.';
+
+  @override
+  String get turnoCutCrash => 'La app falló y se cerró.';
+
+  @override
+  String get turnoCutClosed => 'La app se cerró desde el teléfono.';
+
+  @override
+  String get turnoCutContinue => 'Continuar turno';
+
+  @override
+  String get turnoCutEnd => 'Terminar';
+
+  @override
+  String get turnoCutHelp => 'Cómo evitarlo';
 
   @override
   String agoSeconds(String n) {

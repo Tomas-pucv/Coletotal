@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/services/preferences_service.dart';
+import 'package:taxi1/services/segundo_plano.dart';
 
 /// Motivo por el que no hay posición del usuario.
 enum LocationIssue { none, disabledByPreference, serviceDisabled, denied }
@@ -43,8 +44,8 @@ double? rumboConfiable({
 ///  * **geolocator mantiene un solo stream de posiciones** y, mientras siga
 ///    vivo, ignora los `locationSettings` de quien lo pide después. Al
 ///    centralizar el stream aquí, la transición a modo conductor
-///    ([setDriverMode]) cancela y reabre la suscripción aplicando el servicio
-///    en primer plano con notificación y wake lock.
+///    ([setDriverMode]) cancela y reabre la suscripción con los ajustes del
+///    turno.
 ///  * **geolocator guarda un solo callback de permiso.** Al exponer
 ///    [ensurePermission] con un `Future` compartido en vuelo, las pantallas
 ///    que solicitan ubicación simultáneamente en el arranque comparten la
@@ -52,6 +53,11 @@ double? rumboConfiable({
 ///
 /// Las pantallas escuchan este servicio y la telemetría se suscribe a
 /// [positions].
+///
+/// En turno, además, vigila que el GPS siga dando posiciones: si se corta o se
+/// queda callado, avisa ([gpsPerdido]) y lo reabre solo, también con la app en
+/// segundo plano. Lo que mantiene viva a la app mientras tanto es el servicio
+/// en primer plano del turno ([SegundoPlano.iniciarServicio]).
 class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   LocationService._();
   static final LocationService instance = LocationService._();
@@ -66,6 +72,27 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   LocationIssue _issue = LocationIssue.none;
   bool _driverMode = false;
   bool _started = false;
+
+  /// Cuánto puede pasar en turno sin una posición antes de darlo por perdido.
+  /// En turno llega una por segundo, también con el auto detenido.
+  static const Duration esperaSinGps = Duration(seconds: 15);
+
+  /// Lo que se espera antes de cada intento de reabrir el GPS: seguidos al
+  /// principio y después cada medio minuto, para no gastar batería en un
+  /// túnel o con el GPS apagado.
+  static const List<Duration> esperasReintento = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 20),
+    Duration(seconds: 30),
+  ];
+
+  bool _gpsPerdido = false;
+  int _reintentos = 0;
+  Timer? _vigia;
+  Timer? _reintento;
+  bool _servicioEncendido = false;
 
   StreamSubscription<Position>? _sub;
   final StreamController<Position> _positions =
@@ -99,9 +126,13 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   /// Si el GPS está configurado para el turno del chofer.
   bool get driverMode => _driverMode;
 
+  /// En turno, si el GPS dejó de dar posiciones: los pasajeros ven al colectivo
+  /// quieto donde estaba, y el chofer tiene que saberlo.
+  bool get gpsPerdido => _driverMode && _gpsPerdido;
+
   /// Cada posición nueva del GPS, sin la siembra inicial de
   /// `getLastKnownPosition`: la telemetría no debe publicar una posición vieja
-  /// como si fuera actual.
+  /// como si fuera actual. Al perderse el GPS emite un error, uno por corte.
   Stream<Position> get positions => _positions.stream;
 
   /// Fija una ubicación por defecto para el pasajero (p. ej. el centro de
@@ -132,7 +163,8 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     if (_issue == LocationIssue.serviceDisabled ||
-        _issue == LocationIssue.denied) {
+        _issue == LocationIssue.denied ||
+        gpsPerdido) {
       unawaited(_restart());
     }
   }
@@ -174,20 +206,34 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     if (_wantsStream != abierto) unawaited(_restart());
   }
 
-  Future<void> _restart() {
-    final next = _restartChain.then((_) => _doRestart());
+  /// [automatico] es un reintento del turno: comprueba el permiso sin pedirlo,
+  /// porque puede correr sin nadie mirando la pantalla.
+  Future<void> _restart({bool automatico = false}) {
+    final next = _restartChain.then((_) => _doRestart(automatico: automatico));
     _restartChain = next.catchError((Object e) {
       debugPrint('LocationService: no se pudo reiniciar el GPS: $e');
     });
     return _restartChain;
   }
 
-  Future<void> _doRestart() async {
+  Future<void> _doRestart({required bool automatico}) async {
+    // El turno pudo terminar mientras este reintento esperaba su lugar.
+    if (automatico && !_driverMode) return;
+    _soltarVigilancia();
     // Cancelar la única suscripción hace que geolocator descarte su stream
     // cacheado, y el próximo `getPositionStream` sí aplica la configuración
     // nueva.
     await _sub?.cancel();
     _sub = null;
+
+    if (!_driverMode) {
+      _gpsPerdido = false;
+      _reintentos = 0;
+      if (_servicioEncendido) {
+        _servicioEncendido = false;
+        await SegundoPlano.detenerServicio();
+      }
+    }
 
     if (!_wantsStream) {
       // Con la ubicación apagada no se muestra una posición vieja como si
@@ -202,8 +248,11 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
-    final issue = await ensurePermission();
+    final issue = automatico
+        ? await _checkPermission(pedir: false)
+        : await ensurePermission();
     if (issue != LocationIssue.none) {
+      if (_driverMode) _programarReintento();
       if (!_driverMode && _defaultPassengerPosition != null) {
         _position ??= _defaultPassengerPosition;
         _accuracy ??= 15;
@@ -222,27 +271,96 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
       } catch (_) {}
     }
 
+    // Antes que el stream, y con el permiso ya concedido: sin él Android no
+    // deja correr un servicio de ubicación. No se vuelve a encender en los
+    // reintentos, porque desde el fondo Android tampoco deja.
+    if (_driverMode && !_servicioEncendido) {
+      final l10n = _textos;
+      _servicioEncendido = await SegundoPlano.iniciarServicio(
+        titulo: l10n.turnoNotificationTitle,
+        texto: l10n.turnoNotificationText,
+      );
+    }
+
     _sub = Geolocator.getPositionStream(locationSettings: _settings()).listen(
       _accept,
       onError: (Object e) {
         debugPrint('LocationService: error del GPS: $e');
         _sub?.cancel();
         _sub = null;
-        // La telemetría lo registra en la auditoría del turno.
-        _positions.addError(e);
         _setIssue(LocationIssue.serviceDisabled);
+        if (_driverMode) {
+          _perderGps(e);
+          _programarReintento();
+        }
       },
     );
     _setIssue(LocationIssue.none);
+    _armarVigia();
   }
 
-  Future<LocationIssue> _checkPermission() async {
+  // --- Vigilancia del GPS en turno -------------------------------------------
+
+  static AppLocalizations get _textos =>
+      lookupAppLocalizations(const Locale('es'));
+
+  void _soltarVigilancia() {
+    _vigia?.cancel();
+    _vigia = null;
+    _reintento?.cancel();
+    _reintento = null;
+  }
+
+  /// Cada posición lo rearma; si se cumple, el GPS se quedó callado.
+  void _armarVigia() {
+    _vigia?.cancel();
+    _vigia = !_driverMode
+        ? null
+        : Timer(esperaSinGps, () {
+            _perderGps(
+              TimeoutException('Sin posiciones del GPS', esperaSinGps),
+            );
+            _programarReintento();
+          });
+  }
+
+  void _programarReintento() {
+    _reintento?.cancel();
+    final i = _reintentos < esperasReintento.length
+        ? _reintentos
+        : esperasReintento.length - 1;
+    _reintentos++;
+    _reintento = Timer(
+      esperasReintento[i],
+      () => unawaited(_restart(automatico: true)),
+    );
+  }
+
+  void _perderGps(Object motivo) {
+    if (_gpsPerdido) return;
+    _gpsPerdido = true;
+    // La telemetría lo registra en la auditoría del turno.
+    _positions.addError(motivo);
+    unawaited(SegundoPlano.actualizarServicio(_textos.turnoNotificationNoGps));
+    notifyListeners();
+  }
+
+  void _recuperarGps() {
+    _reintentos = 0;
+    _reintento?.cancel();
+    _reintento = null;
+    if (!_gpsPerdido) return;
+    _gpsPerdido = false;
+    unawaited(SegundoPlano.actualizarServicio(_textos.turnoNotificationText));
+  }
+
+  Future<LocationIssue> _checkPermission({bool pedir = true}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return LocationIssue.serviceDisabled;
       }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && pedir) {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
@@ -260,32 +378,27 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
 
   LocationSettings _settings() {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final l10n = lookupAppLocalizations(const Locale('es'));
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         // En turno, un arreglo por segundo aunque el auto esté detenido: la
-        // flecha de navegación se mueve con cada uno. La telemetría igual
-        // publica uno cada tres segundos (ver FirebaseTelemetriaService).
+        // flecha de navegación se mueve con cada uno, y el silencio delata que
+        // el GPS se cortó. La telemetría decide cuáles publica (ver
+        // FirebaseTelemetriaService).
         distanceFilter: _driverMode ? 0 : 5,
+        // Sin `foregroundNotificationConfig`: geolocator apaga ese servicio
+        // cada vez que se reabre el stream, y desde el fondo Android no deja
+        // volver a encenderlo. El del turno es propio (ver SegundoPlano).
         intervalDuration: _driverMode ? const Duration(seconds: 1) : null,
-        // Servicio en primer plano sólo durante el turno: es lo que mantiene
-        // vivo el GPS con la pantalla bloqueada y protege al proceso del
-        // "low memory killer" en teléfonos de gama de entrada.
-        foregroundNotificationConfig: _driverMode
-            ? ForegroundNotificationConfig(
-                notificationTitle: l10n.turnoNotificationTitle,
-                notificationText: l10n.turnoNotificationText,
-                enableWakeLock: true,
-                setOngoing: true,
-              )
-            : null,
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS) {
       return AppleSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 5,
+        // En turno también con el auto detenido: con un filtro de distancia,
+        // un colectivo esperando en la garita se quedaba callado y a los tres
+        // minutos desaparecía del mapa.
+        distanceFilter: _driverMode ? 0 : 5,
         activityType: _driverMode
             ? ActivityType.automotiveNavigation
             : ActivityType.other,
@@ -335,7 +448,11 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     );
     _timestamp = p.timestamp;
     _issue = LocationIssue.none;
-    if (fresh) _positions.add(p);
+    if (fresh) {
+      _recuperarGps();
+      if (_sub != null) _armarVigia();
+      _positions.add(p);
+    }
     notifyListeners();
   }
 
@@ -348,6 +465,11 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   /// Devuelve el servicio a su estado inicial. Sólo para tests.
   @visibleForTesting
   Future<void> debugReset() async {
+    _soltarVigilancia();
+    _gpsPerdido = false;
+    _reintentos = 0;
+    _servicioEncendido = false;
+    _restartChain = Future.value();
     await _sub?.cancel();
     _sub = null;
     _prefs.removeListener(_onPrefsChanged);
@@ -367,7 +489,16 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Fija la posición sin GPS. Sólo para tests de pantallas que la usan.
   @visibleForTesting
-  void debugSetPosition(LatLng? position, {double? speed, double? heading}) {
+  void debugSetPosition(
+    LatLng? position, {
+    double? speed,
+    double? heading,
+    bool? gpsPerdido,
+  }) {
+    if (gpsPerdido != null) {
+      _driverMode = gpsPerdido;
+      _gpsPerdido = gpsPerdido;
+    }
     _defaultPassengerPosition = null;
     _position = position;
     _speed = speed;

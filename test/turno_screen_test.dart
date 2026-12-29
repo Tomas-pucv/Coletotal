@@ -15,6 +15,7 @@ import 'package:taxi1/services/firebase_telemetria_service.dart';
 import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
+import 'package:taxi1/services/session_log_service.dart';
 import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_theme.dart';
@@ -82,7 +83,8 @@ void main() {
     RecorridosService.instance.debugSetRecorridos(const []);
     RecorridosService.instance.clearSelection();
     FirebaseTelemetriaService.instance.debugSetColectivos(const []);
-    LocationService.instance.debugSetPosition(null);
+    LocationService.instance.debugSetPosition(null, gpsPerdido: false);
+    TurnoService.instance.debugSetInterrumpido(null);
   });
 
   testWidgets('fuera de turno: el mapa sigue al chofer y abajo está "Iniciar '
@@ -150,6 +152,84 @@ void main() {
     await tester.pump();
     expect(_mapa(tester).navigation!.follow, MapFollow.navigation);
     expect(find.text('Volver a centrar'), findsNothing);
+  });
+
+  testWidgets('sin GPS en pleno turno no dice "En servicio": avisa que no se '
+      'está transmitiendo', (tester) async {
+    TurnoService.instance.debugSetEnTurno(true);
+    await tester.pumpWidget(_app());
+    await tester.pump();
+    expect(find.text('En servicio'), findsOneWidget);
+    expect(find.textContaining('Sin GPS'), findsNothing);
+
+    const punto = LatLng(-33.047, -71.4425);
+    LocationService.instance.debugSetPosition(punto, gpsPerdido: true);
+    await tester.pump();
+    expect(find.text('En servicio'), findsNothing);
+    expect(find.text('Sin transmitir'), findsOneWidget);
+    expect(find.textContaining('Sin GPS'), findsOneWidget);
+
+    LocationService.instance.debugSetPosition(punto, gpsPerdido: false);
+    await tester.pump();
+    expect(find.text('En servicio'), findsOneWidget);
+    expect(find.textContaining('Sin GPS'), findsNothing);
+  });
+
+  group('un turno que se cortó', () {
+    TurnoInterrumpido cortado({
+      String uid = 'yo',
+      Duration hace = const Duration(minutes: 5),
+    }) => TurnoInterrumpido(
+      uid: uid,
+      fin: DateTime.now().subtract(hace),
+      motivo: 'LOW_MEMORY',
+    );
+
+    testWidgets('se ofrece continuarlo, con el motivo, y no se retoma solo', (
+      tester,
+    ) async {
+      TurnoService.instance.debugSetInterrumpido(cortado());
+      await tester.pumpWidget(_app());
+      await tester.pump();
+
+      expect(find.textContaining('Tu turno se cortó a las'), findsOneWidget);
+      expect(find.textContaining('faltó memoria'), findsOneWidget);
+      expect(find.text('Continuar turno'), findsOneWidget);
+      expect(find.text('Iniciar turno'), findsNothing);
+      expect(TurnoService.instance.enTurno, isFalse);
+
+      await tester.tap(find.text('Terminar'));
+      await tester.pump();
+      expect(find.text('Continuar turno'), findsNothing);
+      expect(find.text('Iniciar turno'), findsOneWidget);
+    });
+
+    testWidgets('no se ofrece si es de otro chofer o de otra jornada', (
+      tester,
+    ) async {
+      final turno = TurnoService.instance;
+      turno.debugSetInterrumpido(cortado(uid: 'otro'));
+      expect(turno.interrumpido, isNull);
+      turno.debugSetInterrumpido(cortado(hace: const Duration(hours: 13)));
+      expect(turno.interrumpido, isNull);
+      turno.debugSetInterrumpido(cortado());
+      expect(turno.interrumpido, isNotNull);
+    });
+
+    testWidgets('cabe con la letra más grande en un teléfono chico', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      TurnoService.instance.debugSetInterrumpido(cortado());
+      await tester.pumpWidget(_app());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Continuar turno'), findsOneWidget);
+    });
   });
 
   testWidgets('terminar turno pide confirmación antes de salir', (

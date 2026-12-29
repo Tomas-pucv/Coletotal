@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre del canal en los ajustes de notificaciones del teléfono. -->
+    <string name="canal_turno">Turno en servicio</string>
+</resources>

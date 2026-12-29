@@ -198,6 +198,7 @@ class FirebaseTelemetriaService {
   ColectivoActivo? _current;
   bool _isTracking = false;
   bool _hasFix = false;
+  bool _gpsPerdido = false;
   bool _connected = false;
   bool _onDisconnectArmed = false;
   int _trackingGeneration = 0;
@@ -264,6 +265,7 @@ class FirebaseTelemetriaService {
     _positionSub = LocationService.instance.positions.listen(
       _onPosition,
       onError: (Object e) {
+        _gpsPerdido = true;
         SessionLogService.instance.logEvent('GPS_LOST', {
           'error': e.toString(),
         });
@@ -281,6 +283,10 @@ class FirebaseTelemetriaService {
   void _onPosition(Position position) {
     final actual = _current;
     if (!_isTracking || actual == null) return;
+    if (_gpsPerdido) {
+      _gpsPerdido = false;
+      SessionLogService.instance.logRecuperado('GPS_LOST');
+    }
     _current = actual.copyWith(
       latitud: position.latitude,
       longitud: position.longitude,
@@ -313,6 +319,7 @@ class FirebaseTelemetriaService {
       // El `onDisconnect` del servidor se consume al dispararse: tras cada
       // reconexión hay que volver a registrarlo.
       _onDisconnectArmed = false;
+      if (_isTracking) SessionLogService.instance.logRecuperado('NETWORK_LOST');
       unawaited(_publicar());
     } else if (_isTracking) {
       SessionLogService.instance.logEvent('NETWORK_LOST');
@@ -344,6 +351,7 @@ class FirebaseTelemetriaService {
       });
       if (!_isTracking || gen != _trackingGeneration) return;
       _ultimoEnvio.value = DateTime.now();
+      SessionLogService.instance.marcarSenal();
 
       // Registra el hook `onDisconnect` una vez creado el nodo completo para
       // que la validación de esquema en las reglas de RTDB sea satisfecha.
@@ -367,6 +375,18 @@ class FirebaseTelemetriaService {
     }
   }
 
+  /// Saca del mapa a un chofer que ya no transmite: el de un turno que se cortó
+  /// y no se va a continuar.
+  Future<void> quitarDelMapa(String uid) async {
+    if (_isTracking) return;
+    try {
+      await _db.child(uid).remove().timeout(const Duration(seconds: 4));
+    } catch (e) {
+      // Sin red queda en la cola, y de todos modos ya se ve sin señal.
+      debugPrint('Telemetría: no se pudo quitar el vehículo: $e');
+    }
+  }
+
   /// Detiene la transmisión GPS del turno y remueve el nodo activo en RTDB.
   ///
   /// Debe ejecutarse antes de cerrar la sesión de Auth mientras el token sigue
@@ -384,6 +404,7 @@ class FirebaseTelemetriaService {
     _connectedSub = null;
     _connected = false;
     _hasFix = false;
+    _gpsPerdido = false;
     _onDisconnectArmed = false;
     _ultimoEnvio.value = null;
     _conectado.value = true;

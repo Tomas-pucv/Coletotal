@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:taxi1/config/app_version.dart';
 import 'package:taxi1/services/firestore_writes.dart';
+import 'package:taxi1/services/segundo_plano.dart';
 
 /// Evento individual capturado durante el turno de un conductor.
 class SessionLogEvent {
@@ -17,7 +19,8 @@ class SessionLogEvent {
   });
 
   /// Tipo de evento: SHIFT_START, SHIFT_END, GPS_LOST, NETWORK_LOST,
-  /// NETWORK_FAIL, ROUTE_CHANGED.
+  /// NETWORK_FAIL, ROUTE_CHANGED. Los cortes llevan cuánto duraron
+  /// (`segundosSinSenal`) y si la app estaba a la vista (`enPantalla`).
   final String tipo;
   final int timestamp;
   final Map<String, dynamic> datos;
@@ -34,6 +37,26 @@ class SessionLogEvent {
         (map['ts'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
     datos: (map['datos'] as Map?)?.cast<String, dynamic>() ?? const {},
   );
+}
+
+/// Un turno que no terminó con el botón: la app se cerró a mitad de camino.
+@immutable
+class TurnoInterrumpido {
+  const TurnoInterrumpido({
+    required this.uid,
+    required this.fin,
+    this.recorridoId,
+    this.motivo,
+  });
+
+  final String? uid;
+
+  /// Lo último que se supo del turno.
+  final DateTime fin;
+  final String? recorridoId;
+
+  /// Por qué Android cerró la app (`LOW_MEMORY`, `CRASH`…), si lo informó.
+  final String? motivo;
 }
 
 /// Servicio de auditoría y diagnóstico operacional de turnos en terreno.
@@ -60,6 +83,9 @@ class SessionLogService {
   /// (`repeticiones`) en vez de agregar uno nuevo.
   static const Duration _ventanaAgrupado = Duration(seconds: 60);
 
+  /// Cada cuánto se guarda en el teléfono la última posición confirmada.
+  static const Duration _guardadoDeSenal = Duration(minutes: 1);
+
   static const _repetibles = {'GPS_LOST', 'NETWORK_LOST', 'NETWORK_FAIL'};
   static const _siempre = {'SHIFT_START', 'SHIFT_END'};
 
@@ -70,6 +96,10 @@ class SessionLogService {
   String? _currentRecorridoId;
   int? _inicioTs;
   int _descartados = 0;
+  int _posicionesEnviadas = 0;
+  int? _ultimaSenalTs;
+  int? _senalGuardadaTs;
+  Map<String, Object?> _telefono = const {};
   bool _syncing = false;
   final List<SessionLogEvent> _eventos = [];
   Timer? _guardadoProgramado;
@@ -88,6 +118,7 @@ class SessionLogService {
     required String garitaId,
     String? recorridoId,
     String? recorridoNombre,
+    Map<String, Object?> telefono = const {},
   }) async {
     final now = DateTime.now();
     _currentSessionId = 'shift_${patente}_${now.millisecondsSinceEpoch}';
@@ -96,7 +127,11 @@ class SessionLogService {
     _currentGaritaId = garitaId;
     _currentRecorridoId = recorridoId;
     _inicioTs = now.millisecondsSinceEpoch;
+    _telefono = telefono;
     _descartados = 0;
+    _posicionesEnviadas = 0;
+    _ultimaSenalTs = null;
+    _senalGuardadaTs = null;
     _eventos.clear();
 
     logEvent('SHIFT_START', {
@@ -110,6 +145,43 @@ class SessionLogService {
     });
 
     await _guardarSesionActivaLocal();
+  }
+
+  /// El servidor confirmó una posición. Cada tanto se guarda en el teléfono:
+  /// si la app muere, es lo que dice hasta cuándo se vio al colectivo.
+  void marcarSenal() {
+    if (_currentSessionId == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _posicionesEnviadas++;
+    _ultimaSenalTs = now;
+    if (now - (_senalGuardadaTs ?? 0) >= _guardadoDeSenal.inMilliseconds) {
+      _senalGuardadaTs = now;
+      _programarGuardado();
+    }
+  }
+
+  /// Volvió lo que se había perdido: anota en el último corte de [tipo] cuánto
+  /// duró. Un corte no necesita un segundo evento para su final.
+  void logRecuperado(String tipo) {
+    if (_currentSessionId == null) return;
+    final i = _eventos.lastIndexWhere((e) => e.tipo == tipo);
+    if (i < 0) return;
+    final corte = _eventos[i];
+    if (corte.datos['recuperadoTs'] != null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final desde = (corte.datos['ultimoTs'] as int?) ?? corte.timestamp;
+    _eventos[i] = SessionLogEvent(
+      tipo: tipo,
+      timestamp: corte.timestamp,
+      datos: {
+        ...corte.datos,
+        'segundosSinSenal':
+            ((corte.datos['segundosSinSenal'] as int?) ?? 0) +
+            (now - desde) ~/ 1000,
+        'recuperadoTs': now,
+      },
+    );
+    _programarGuardado();
   }
 
   /// Registra un evento operacional del turno en curso.
@@ -132,7 +204,7 @@ class SessionLogService {
             ...last.datos,
             'repeticiones': ((last.datos['repeticiones'] as int?) ?? 1) + 1,
             'ultimoTs': now,
-          },
+          }..remove('recuperadoTs'),
         );
         _programarGuardado();
         return;
@@ -144,7 +216,15 @@ class SessionLogService {
       return;
     }
 
-    _eventos.add(SessionLogEvent(tipo: tipo, timestamp: now, datos: datos));
+    _eventos.add(
+      SessionLogEvent(
+        tipo: tipo,
+        timestamp: now,
+        datos: _repetibles.contains(tipo)
+            ? {...datos, 'enPantalla': _enPantalla}
+            : datos,
+      ),
+    );
     debugPrint('[SessionLog] $tipo: $datos');
 
     if (_siempre.contains(tipo) || tipo == 'GPS_LOST') {
@@ -206,7 +286,10 @@ class SessionLogService {
     _currentGaritaId = null;
     _currentRecorridoId = null;
     _inicioTs = null;
+    _telefono = const {};
     _descartados = 0;
+    _posicionesEnviadas = 0;
+    _ultimaSenalTs = null;
     _eventos.clear();
 
     final prefs = await SharedPreferences.getInstance();
@@ -215,38 +298,82 @@ class SessionLogService {
 
   /// Rescata el turno que quedó a medias si la app se cerró en pleno turno.
   ///
-  /// El turno en curso se guarda en el teléfono a medida que avanza, pero hasta
-  /// ahora nadie volvía a leerlo: si Android mataba la app (el escenario de
-  /// teléfonos con poca memoria que motivó la auditoría), la jornada se perdía
-  /// entera. Se llama al arrancar, antes de sincronizar los pendientes.
-  Future<void> recuperarSesionHuerfana() async {
-    if (_currentSessionId != null) return;
+  /// El turno en curso se guarda en el teléfono a medida que avanza. Si Android
+  /// mata la app, acá se lo da por terminado, se anota el motivo que informa el
+  /// sistema y se lo deja en la cola para subir. Se llama al arrancar, antes de
+  /// sincronizar los pendientes; devuelve el turno para poder ofrecer
+  /// continuarlo.
+  Future<TurnoInterrumpido?> recuperarSesionHuerfana() async {
+    if (_currentSessionId != null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_kCurrentSessionKey);
-      if (raw == null) return;
+      if (raw == null) return null;
 
+      TurnoInterrumpido? interrumpido;
       try {
         final data = jsonDecode(raw) as Map<String, dynamic>;
-        final eventos = (data['eventos'] as List?) ?? const [];
-        final ultimoTs = eventos.isNotEmpty && eventos.last is Map
-            ? (eventos.last as Map)['ts']
-            : data['inicioTs'];
+        final salida = await _salidaDelTurno(data);
+        final finTs = _ultimoMomento(data, salida);
         await _encolarSesionPendiente({
           ...data,
-          'finTs': ultimoTs,
+          'finTs': finTs,
           'interrumpida': true,
+          'salida': ?salida,
         });
+        if (finTs != null) {
+          interrumpido = TurnoInterrumpido(
+            uid: data['uid'] as String?,
+            fin: DateTime.fromMillisecondsSinceEpoch(finTs),
+            recorridoId: data['recorridoId'] as String?,
+            motivo: salida?['motivo'] as String?,
+          );
+        }
         debugPrint(
-          '[SessionLog] Turno interrumpido ${data['sessionId']} recuperado.',
+          '[SessionLog] Turno interrumpido ${data['sessionId']} recuperado '
+          '(${salida?['motivo'] ?? 'motivo desconocido'}).',
         );
       } catch (e) {
         debugPrint('[SessionLog] Turno interrumpido ilegible, se descarta: $e');
       }
       await prefs.remove(_kCurrentSessionKey);
+      return interrumpido;
     } catch (e) {
       debugPrint('[SessionLog] Error al recuperar turno interrumpido: $e');
+      return null;
     }
+  }
+
+  /// Lo que informa Android sobre el cierre de la app, si corresponde a este
+  /// turno: un cierre anterior a su inicio es de otra vez.
+  static Future<Map<String, Object?>?> _salidaDelTurno(
+    Map<String, dynamic> data,
+  ) async {
+    final salida = await SegundoPlano.ultimaSalida();
+    final ts = (salida?['ts'] as num?)?.toInt();
+    final inicio = (data['inicioTs'] as num?)?.toInt();
+    if (ts == null || (inicio != null && ts < inicio)) return null;
+    return salida;
+  }
+
+  /// Lo último que se supo del turno: un evento, una posición confirmada o el
+  /// cierre de la app.
+  static int? _ultimoMomento(
+    Map<String, dynamic> data,
+    Map<String, Object?>? salida,
+  ) {
+    final eventos = (data['eventos'] as List?) ?? const [];
+    final ultimo = eventos.isEmpty ? null : eventos.last;
+    int? fin;
+    for (final ts in [
+      data['inicioTs'],
+      if (ultimo is Map) ultimo['ts'],
+      data['ultimaSenalTs'],
+      salida?['ts'],
+    ]) {
+      if (ts is num && (fin == null || ts > fin)) fin = ts.toInt();
+    }
+    return fin;
   }
 
   /// Reintenta subir los turnos guardados localmente que pertenecen a [uid].
@@ -315,6 +442,11 @@ class SessionLogService {
       .collection('auditoria_turnos')
       .doc(sessionId);
 
+  /// Si la app está a la vista: dice si los cortes son con la pantalla
+  /// bloqueada o en otra app, o también manejando con ella abierta.
+  static bool get _enPantalla =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
   Map<String, dynamic> _payload({int? finTs}) => {
     'sessionId': _currentSessionId,
     'uid': _currentUid,
@@ -325,6 +457,9 @@ class SessionLogService {
     'finTs': ?finTs,
     'eventos': _eventos.map((e) => e.toMap()).toList(),
     'eventosDescartados': _descartados,
+    'posicionesEnviadas': _posicionesEnviadas,
+    'ultimaSenalTs': ?_ultimaSenalTs,
+    if (_telefono.isNotEmpty) 'telefono': _telefono,
     'appVersion': AppVersion.label,
     'plataforma': defaultTargetPlatform.name,
   };
@@ -374,7 +509,11 @@ class SessionLogService {
     _currentGaritaId = null;
     _currentRecorridoId = null;
     _inicioTs = null;
+    _telefono = const {};
     _descartados = 0;
+    _posicionesEnviadas = 0;
+    _ultimaSenalTs = null;
+    _senalGuardadaTs = null;
     _eventos.clear();
   }
 }

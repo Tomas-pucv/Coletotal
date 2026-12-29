@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -934,6 +931,12 @@ abstract class AppLocalizations {
   /// **'Transmitiendo tu posición a los pasajeros'**
   String get turnoNotificationText;
 
+  /// No description provided for @turnoNotificationNoGps.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin GPS: los pasajeros te ven donde estabas'**
+  String get turnoNotificationNoGps;
+
   /// No description provided for @turnoOffline.
   ///
   /// In es, this message translates to:
@@ -994,29 +997,143 @@ abstract class AppLocalizations {
   /// **'Vista de navegación'**
   String get turnoView3d;
 
-  /// No description provided for @turnoXiaomiTitle.
+  /// No description provided for @turnoGuideTitle.
   ///
   /// In es, this message translates to:
   /// **'Para que tu turno no se corte'**
-  String get turnoXiaomiTitle;
+  String get turnoGuideTitle;
 
-  /// No description provided for @turnoXiaomiBody.
+  /// No description provided for @turnoGuideIntro.
   ///
   /// In es, this message translates to:
-  /// **'En los teléfonos Xiaomi, abre los ajustes de ColeTotal, deja «Ahorro de batería» en «Sin restricciones» y activa el «Inicio automático». Si no, el teléfono corta la conexión al bloquear la pantalla y los pasajeros dejan de ver tu colectivo.'**
-  String get turnoXiaomiBody;
+  /// **'Este teléfono puede cerrar la app o cortarle la conexión con la pantalla bloqueada, y los pasajeros dejan de ver tu colectivo.'**
+  String get turnoGuideIntro;
 
-  /// No description provided for @turnoXiaomiOpen.
+  /// No description provided for @turnoGuideXiaomi.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre los ajustes de ColeTotal, deja «Ahorro de batería» en «Sin restricciones» y activa el «Inicio automático».'**
+  String get turnoGuideXiaomi;
+
+  /// No description provided for @turnoGuideSamsung.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre los ajustes de ColeTotal, entra a «Batería» y elige «Sin restricciones». Después, en los ajustes de batería del teléfono, agrega ColeTotal a la lista de aplicaciones que nunca se suspenden.'**
+  String get turnoGuideSamsung;
+
+  /// No description provided for @turnoGuideHuawei.
+  ///
+  /// In es, this message translates to:
+  /// **'En los ajustes de batería del teléfono, entra a «Inicio de aplicaciones», quita la administración automática de ColeTotal y deja activadas todas sus opciones.'**
+  String get turnoGuideHuawei;
+
+  /// No description provided for @turnoGuideOppo.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre los ajustes de ColeTotal, entra al uso de batería y permite que funcione en segundo plano. Si aparece, activa también el inicio automático.'**
+  String get turnoGuideOppo;
+
+  /// No description provided for @turnoGuideVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'En los ajustes de batería del teléfono, permite el consumo alto en segundo plano para ColeTotal. En los ajustes de la aplicación, activa el inicio automático.'**
+  String get turnoGuideVivo;
+
+  /// No description provided for @turnoGuideMotorola.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre los ajustes de ColeTotal, entra al uso de batería y elige «Sin restricciones».'**
+  String get turnoGuideMotorola;
+
+  /// No description provided for @turnoGuideGeneral.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre los ajustes de ColeTotal, entra a «Batería» y elige la opción sin restricciones.'**
+  String get turnoGuideGeneral;
+
+  /// No description provided for @turnoGuideNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Los nombres pueden cambiar según el modelo.'**
+  String get turnoGuideNote;
+
+  /// No description provided for @turnoGuideOpen.
   ///
   /// In es, this message translates to:
   /// **'Abrir ajustes'**
-  String get turnoXiaomiOpen;
+  String get turnoGuideOpen;
 
-  /// No description provided for @turnoXiaomiLater.
+  /// No description provided for @turnoGuideLater.
   ///
   /// In es, this message translates to:
   /// **'Ahora no'**
-  String get turnoXiaomiLater;
+  String get turnoGuideLater;
+
+  /// No description provided for @turnoNotSending.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin transmitir'**
+  String get turnoNotSending;
+
+  /// No description provided for @turnoNoGps.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin GPS: los pasajeros te ven donde estabas. Buscando la señal…'**
+  String get turnoNoGps;
+
+  /// No description provided for @turnoGpsOff.
+  ///
+  /// In es, this message translates to:
+  /// **'El GPS está apagado. Enciéndelo para que los pasajeros te vean.'**
+  String get turnoGpsOff;
+
+  /// No description provided for @turnoCutTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu turno se cortó a las {hora}'**
+  String turnoCutTitle(String hora);
+
+  /// No description provided for @turnoCutBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Los pasajeros ya no ven tu colectivo. ¿Quieres seguir transmitiendo?'**
+  String get turnoCutBody;
+
+  /// No description provided for @turnoCutMemory.
+  ///
+  /// In es, this message translates to:
+  /// **'Al teléfono le faltó memoria y cerró la app.'**
+  String get turnoCutMemory;
+
+  /// No description provided for @turnoCutCrash.
+  ///
+  /// In es, this message translates to:
+  /// **'La app falló y se cerró.'**
+  String get turnoCutCrash;
+
+  /// No description provided for @turnoCutClosed.
+  ///
+  /// In es, this message translates to:
+  /// **'La app se cerró desde el teléfono.'**
+  String get turnoCutClosed;
+
+  /// No description provided for @turnoCutContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar turno'**
+  String get turnoCutContinue;
+
+  /// No description provided for @turnoCutEnd.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar'**
+  String get turnoCutEnd;
+
+  /// No description provided for @turnoCutHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo evitarlo'**
+  String get turnoCutHelp;
 
   /// No description provided for @agoSeconds.
   ///

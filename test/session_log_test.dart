@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taxi1/services/session_log_service.dart';
@@ -8,6 +9,7 @@ const _kActiva = 'coletotal_current_shift_session';
 const _kPendientes = 'coletotal_pending_shift_sessions';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final logger = SessionLogService.instance;
 
   setUp(() {
@@ -130,6 +132,81 @@ void main() {
         expect(pendiente['finTs'], 5000);
       },
     );
+
+    group('turno cortado', () {
+      const canal = MethodChannel('cl.coletotal/segundo_plano');
+      final mensajero =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      tearDown(() => mensajero.setMockMethodCallHandler(canal, null));
+
+      Future<Map<String, dynamic>> recuperar({
+        required Map<String, Object?>? salida,
+        void Function(TurnoInterrumpido?)? ver,
+      }) async {
+        mensajero.setMockMethodCallHandler(
+          canal,
+          (call) async => call.method == 'ultimaSalida' ? salida : null,
+        );
+        SharedPreferences.setMockInitialValues({
+          _kActiva: jsonEncode({
+            'sessionId': 's1',
+            'uid': 'u1',
+            'garitaId': 'g1',
+            'recorridoId': 'l1',
+            'inicioTs': 1000,
+            'ultimaSenalTs': 7000,
+            'eventos': [
+              {'tipo': 'SHIFT_START', 'ts': 1000, 'datos': <String, dynamic>{}},
+            ],
+          }),
+        });
+        final turno = await logger.recuperarSesionHuerfana();
+        ver?.call(turno);
+        final prefs = await SharedPreferences.getInstance();
+        return jsonDecode(prefs.getStringList(_kPendientes)!.single)
+            as Map<String, dynamic>;
+      }
+
+      test('queda anotado por qué Android cerró la app', () async {
+        TurnoInterrumpido? turno;
+        final subido = await recuperar(
+          salida: {'motivo': 'LOW_MEMORY', 'ts': 9000, 'importancia': 125},
+          ver: (t) => turno = t,
+        );
+        expect((subido['salida'] as Map)['motivo'], 'LOW_MEMORY');
+        expect(subido['finTs'], 9000);
+        expect(turno?.motivo, 'LOW_MEMORY');
+        expect(turno?.uid, 'u1');
+        expect(turno?.recorridoId, 'l1');
+        expect(turno?.fin, DateTime.fromMillisecondsSinceEpoch(9000));
+      });
+
+      test('un cierre anterior al turno no es su motivo', () async {
+        final subido = await recuperar(
+          salida: {'motivo': 'CRASH', 'ts': 500, 'importancia': 100},
+        );
+        expect(subido.containsKey('salida'), isFalse);
+        // La última posición confirmada dice hasta cuándo se lo vio.
+        expect(subido['finTs'], 7000);
+      });
+    });
+
+    test('un corte anota cuánto duró, sin sumar otro evento', () async {
+      await iniciar();
+      logger.logEvent('GPS_LOST', {'error': 'x'});
+      logger.logRecuperado('GPS_LOST');
+      final corte = logger.debugEventos.last;
+      expect(corte.tipo, 'GPS_LOST');
+      expect(corte.datos['segundosSinSenal'], isNonNegative);
+      expect(corte.datos['recuperadoTs'], isNotNull);
+      expect(corte.datos.containsKey('enPantalla'), isTrue);
+
+      // Otro corte seguido se junta con el anterior y vuelve a quedar abierto.
+      logger.logEvent('GPS_LOST', {'error': 'x'});
+      expect(logger.debugEventos.last.datos['recuperadoTs'], isNull);
+      expect(logger.debugEventos.last.datos['repeticiones'], 2);
+      expect(logger.debugEventos, hasLength(2));
+    });
 
     test('sin sesión de Firebase no intenta subir pendientes', () async {
       SharedPreferences.setMockInitialValues({

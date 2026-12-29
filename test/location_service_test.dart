@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -17,9 +18,10 @@ class _FakeGeolocator extends GeolocatorPlatform
   int requestCount = 0;
   final List<LocationSettings?> streamSettings = [];
   StreamController<Position>? controller;
+  bool encendido = true;
 
   @override
-  Future<bool> isLocationServiceEnabled() async => true;
+  Future<bool> isLocationServiceEnabled() async => encendido;
 
   @override
   Future<LocationPermission> checkPermission() async => permission;
@@ -38,7 +40,9 @@ class _FakeGeolocator extends GeolocatorPlatform
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
     streamSettings.add(locationSettings);
-    controller = StreamController<Position>();
+    // `onCancel` devuelve un Future propio: el que da por omisión es de otra
+    // zona y no termina con el reloj simulado de `testWidgets`.
+    controller = StreamController<Position>(onCancel: () async {});
     return controller!.stream;
   }
 }
@@ -62,6 +66,12 @@ void main() {
   late _FakeGeolocator fake;
   final service = LocationService.instance;
 
+  /// Lo que se le pidió al servicio en primer plano del turno.
+  final servicio = <String>[];
+  const canal = MethodChannel('cl.coletotal/segundo_plano');
+  final mensajero =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.load();
@@ -71,10 +81,18 @@ void main() {
     await service.debugReset();
     fake = _FakeGeolocator();
     GeolocatorPlatform.instance = fake;
+    servicio.clear();
+    mensajero.setMockMethodCallHandler(canal, (call) async {
+      servicio.add(call.method);
+      return call.method == 'iniciarServicio' ? true : null;
+    });
     await PreferencesService.instance.setLocationTracking(true);
   });
 
-  tearDown(() => service.debugReset());
+  tearDown(() async {
+    await service.debugReset();
+    mensajero.setMockMethodCallHandler(canal, null);
+  });
 
   test(
     'dos pantallas que piden permiso a la vez comparten una solicitud',
@@ -104,30 +122,129 @@ void main() {
     },
   );
 
-  test('el turno reabre el GPS con servicio en primer plano', () async {
+  test('el turno reabre el GPS con sus ajustes y enciende su servicio en '
+      'primer plano', () async {
     // Antes la configuración del turno nunca llegaba al plugin: el mapa ya
-    // tenía un stream abierto y geolocator devolvía ese, sin notificación ni
-    // wake lock, así que con la pantalla bloqueada el GPS se detenía.
+    // tenía un stream abierto y geolocator devolvía ese.
     fake.permission = LocationPermission.whileInUse;
     await service.start();
-
     expect(fake.streamSettings, hasLength(1));
-    final pasajero = fake.streamSettings.last as AndroidSettings;
-    expect(pasajero.foregroundNotificationConfig, isNull);
+    expect(servicio, isEmpty);
 
     expect(await service.setDriverMode(true), LocationIssue.none);
     expect(fake.streamSettings, hasLength(2));
     final turno = fake.streamSettings.last as AndroidSettings;
-    expect(turno.foregroundNotificationConfig, isNotNull);
-    expect(turno.foregroundNotificationConfig!.enableWakeLock, isTrue);
-    // Un arreglo por segundo aunque el auto esté detenido: la flecha de
-    // navegación se mueve con cada uno (la telemetría publica cada tres).
+    // Un arreglo por segundo aunque el auto esté detenido.
     expect(turno.intervalDuration, const Duration(seconds: 1));
     expect(turno.distanceFilter, 0);
+    // El servicio es propio: el de geolocator se apaga al reabrir el stream.
+    expect(turno.foregroundNotificationConfig, isNull);
+    expect(servicio, ['iniciarServicio']);
 
     await service.setDriverMode(false);
-    final despues = fake.streamSettings.last as AndroidSettings;
-    expect(despues.foregroundNotificationConfig, isNull);
+    expect(servicio, ['iniciarServicio', 'detenerServicio']);
+  });
+
+  group('GPS perdido en turno', () {
+    Future<void> enTurno(WidgetTester tester) async {
+      // Otra vez, ya dentro del reloj simulado de la prueba.
+      unawaited(service.debugReset());
+      await tester.pump();
+      fake.permission = LocationPermission.whileInUse;
+      unawaited(service.setDriverMode(true));
+      await tester.pump();
+      expect(fake.streamSettings, hasLength(1));
+      fake.controller!.add(_pos(-33.0472, -71.4425));
+      await tester.pump();
+      expect(service.gpsPerdido, isFalse);
+    }
+
+    Future<void> terminar(WidgetTester tester) async {
+      unawaited(service.setDriverMode(false));
+      await tester.pump();
+      unawaited(service.debugReset());
+      await tester.pump();
+    }
+
+    testWidgets('un error lo avisa una vez y lo reabre solo, sin apagar el '
+        'servicio', (tester) async {
+      await enTurno(tester);
+      final errores = <Object>[];
+      final sub = service.positions.listen((_) {}, onError: errores.add);
+
+      // Antes, tras un error, el GPS sólo volvía al abrir la app.
+      fake.controller!.addError(const LocationServiceDisabledException());
+      await tester.pump();
+      expect(service.gpsPerdido, isTrue);
+      expect(errores, hasLength(1));
+      expect(fake.streamSettings, hasLength(1));
+
+      await tester.pump(LocationService.esperasReintento.first);
+      expect(fake.streamSettings, hasLength(2));
+      expect(service.gpsPerdido, isTrue, reason: 'todavía no hay posición');
+
+      fake.controller!.add(_pos(-33.0480, -71.4425));
+      await tester.pump();
+      expect(service.gpsPerdido, isFalse);
+      expect(errores, hasLength(1));
+      expect(servicio.where((m) => m == 'iniciarServicio'), hasLength(1));
+      expect(servicio, isNot(contains('detenerServicio')));
+
+      unawaited(sub.cancel());
+      await terminar(tester);
+    });
+
+    testWidgets('si se queda callado sin dar error, también se reabre', (
+      tester,
+    ) async {
+      await enTurno(tester);
+
+      await tester.pump(
+        LocationService.esperaSinGps - const Duration(seconds: 1),
+      );
+      expect(service.gpsPerdido, isFalse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(service.gpsPerdido, isTrue);
+
+      await tester.pump(LocationService.esperasReintento.first);
+      expect(fake.streamSettings, hasLength(2));
+      await terminar(tester);
+    });
+
+    testWidgets('con el GPS apagado insiste, cada vez más espaciado y sin '
+        'pedir permisos', (tester) async {
+      await enTurno(tester);
+      fake.encendido = false;
+      fake.permission = LocationPermission.denied;
+      fake.controller!.addError(const LocationServiceDisabledException());
+      await tester.pump();
+
+      await tester.pump(const Duration(minutes: 3));
+      expect(fake.streamSettings, hasLength(1));
+      expect(fake.requestCount, 0);
+      expect(service.issue, LocationIssue.serviceDisabled);
+
+      // Lo encienden: vuelve solo en el próximo intento.
+      fake.encendido = true;
+      fake.permission = LocationPermission.whileInUse;
+      await tester.pump(LocationService.esperasReintento.last);
+      expect(fake.streamSettings, hasLength(2));
+      await terminar(tester);
+    });
+
+    testWidgets('al terminar el turno se deja de reintentar', (tester) async {
+      await enTurno(tester);
+      fake.controller!.addError(const LocationServiceDisabledException());
+      await tester.pump();
+      unawaited(service.setDriverMode(false));
+      await tester.pump();
+      expect(service.gpsPerdido, isFalse);
+
+      final abiertos = fake.streamSettings.length;
+      await tester.pump(const Duration(minutes: 5));
+      expect(fake.streamSettings, hasLength(abiertos));
+      await terminar(tester);
+    });
   });
 
   test('descarta posiciones inválidas y publica las buenas', () async {

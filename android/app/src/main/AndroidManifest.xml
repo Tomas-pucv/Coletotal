@@ -21,6 +21,15 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- El turno del chofer: ver TurnoForegroundService.kt. Con
+             stopWithTask en false sigue al deslizar la app fuera de
+             "recientes". -->
+        <service
+            android:name=".TurnoForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="location" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
