@@ -32,8 +32,8 @@ class MapMarker {
   final String? semanticLabel;
 }
 
-/// Un colectivo en el mapa: un auto visto desde arriba que apunta hacia donde
-/// va y, cuando llega una posición nueva, se desliza hasta ella en vez de
+/// Un colectivo en el mapa: un auto ([CarSprite]) que apunta hacia donde va
+/// y, cuando llega una posición nueva, se desliza hasta ella en vez de
 /// saltar. Los vehículos van encima de los marcadores.
 @immutable
 class MapVehicle {
@@ -50,7 +50,9 @@ class MapVehicle {
 
   final String id;
   final LatLng point;
-  final CarIcon icon;
+
+  /// El disco bajo el auto; su tamaño es también el del auto.
+  final CarDisc icon;
 
   /// Hacia dónde apunta, en grados desde el norte (en sentido horario).
   final double heading;

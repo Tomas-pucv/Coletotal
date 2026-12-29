@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:taxi1/theme/line_colors.dart';
@@ -159,24 +160,19 @@ class MarkerIcon implements MapImage {
   }
 }
 
-/// Un colectivo visto desde arriba, con la trompa hacia arriba de la imagen:
-/// MapLibre lo gira con su rumbo (ver [MapVehicle]). Va sobre un disco con un
-/// anillo del color de su línea asignada (o estado en servicio); como es
-/// redondo, no cambia al girar.
+/// Lo que va en el suelo bajo un colectivo: un disco con un anillo del color de
+/// su línea (o el de "en servicio"). El auto es otra imagen, [CarSprite].
 @immutable
-class CarIcon implements MapImage {
-  const CarIcon({
-    required this.bodyColor,
-    required this.signColor,
+class CarDisc implements MapImage {
+  const CarDisc({
     required this.ringColor,
     required this.borderColor,
-    this.diameter = 44,
+    this.diameter = baseDiameter,
     this.tapTarget = 0,
   });
 
-  /// La carrocería y el letrero del techo.
-  final Color bodyColor;
-  final Color signColor;
+  /// Con este diámetro el auto va a su tamaño ([CarSprite.size]).
+  static const double baseDiameter = 44;
 
   /// El anillo y el tinte del disco: identifica el color de la línea o estado.
   final Color ringColor;
@@ -184,43 +180,33 @@ class CarIcon implements MapImage {
   /// El fondo del disco y el filete que lo separa del mapa.
   final Color borderColor;
 
-  /// Del disco; el auto mide lo que cabe adentro.
   final double diameter;
   final double tapTarget;
 
+  /// Cuánto se agranda el auto para calzar con su disco.
+  double get scale => diameter / baseDiameter;
+
   @override
   String get key => [
-    'auto',
-    bodyColor.toARGB32(),
-    signColor.toARGB32(),
+    'disco',
     ringColor.toARGB32(),
     borderColor.toARGB32(),
     diameter,
     tapTarget,
   ].join('_');
 
-  /// Lado de la imagen, en píxeles lógicos. Es cuadrada y lleva el auto al
-  /// centro, para que gire sobre sí mismo.
+  /// Lado de la imagen, en píxeles lógicos.
   double get extent => math.max(tapTarget, diameter + 2).ceilToDouble();
 
   @override
   Future<Uint8List> toPng(double devicePixelRatio) {
     final lado = extent;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(devicePixelRatio);
-    _pintar(canvas, Offset(lado / 2, lado / 2));
-    final pixeles = lado * devicePixelRatio;
-    return _aPng(recorder.endRecording(), pixeles, pixeles);
-  }
-
-  void _pintar(Canvas canvas, Offset c) {
+    final c = Offset(lado / 2, lado / 2);
     final radio = diameter / 2;
-    // Las medidas del auto son las de un disco de 44 px.
-    final u = diameter / 44;
-
-    // El disco: un fondo que despega al auto de lo que haya debajo (calles,
-    // la foto del satélite), teñido con el color de su línea y su anillo.
-    canvas
+    final anillo = 3 * scale;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..scale(devicePixelRatio)
       ..drawCircle(c, radio, Paint()..color = borderColor)
       ..drawCircle(
         c,
@@ -229,147 +215,107 @@ class CarIcon implements MapImage {
       )
       ..drawCircle(
         c,
-        radio - 1.2 - 1.5 * u,
+        radio - 1.2 - anillo / 2,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * u
+          ..strokeWidth = anillo
           ..color = ringColor,
       );
-
-    final ancho = 17 * u;
-    final largo = 34 * u;
-    final frente = c.dy - largo / 2;
-    final cola = c.dy + largo / 2;
-    final izquierda = c.dx - ancho / 2;
-    final derecha = c.dx + ancho / 2;
-    RRect caja(
-      double left,
-      double top,
-      double right,
-      double bottom,
-      double radio,
-    ) => RRect.fromRectAndRadius(
-      Rect.fromLTRB(left, top, right, bottom),
-      Radius.circular(radio),
-    );
-
-    // La carrocería: más redonda en la trompa que en la cola.
-    final cuerpo = RRect.fromRectAndCorners(
-      Rect.fromLTRB(izquierda, frente, derecha, cola),
-      topLeft: Radius.elliptical(6.5 * u, 8 * u),
-      topRight: Radius.elliptical(6.5 * u, 8 * u),
-      bottomLeft: Radius.elliptical(5.5 * u, 5 * u),
-      bottomRight: Radius.elliptical(5.5 * u, 5 * u),
-    );
-    // Los espejos, a la altura del parabrisas.
-    final espejos = [
-      caja(
-        izquierda - 1.7 * u,
-        frente + 9.4 * u,
-        izquierda + u,
-        frente + 11.8 * u,
-        u,
-      ),
-      caja(
-        derecha - u,
-        frente + 9.4 * u,
-        derecha + 1.7 * u,
-        frente + 11.8 * u,
-        u,
-      ),
-    ];
-    // Un filete claro alrededor de todo, para que el auto negro se lea sobre
-    // el mapa oscuro y sobre su propio disco.
-    final filete = Paint()..color = const Color(0xFFFFFFFF);
-    final carroceria = Paint()..color = bodyColor;
-    canvas.drawRRect(
-      cuerpo.inflate(0.6),
-      Paint()
-        ..color = const Color(0x80000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.8 * u),
-    );
-    for (final espejo in espejos) {
-      canvas.drawRRect(espejo.inflate(1), filete);
-    }
-    canvas.drawRRect(cuerpo.inflate(1), filete);
-    for (final espejo in espejos) {
-      canvas.drawRRect(espejo, carroceria);
-    }
-    canvas.drawRRect(cuerpo, carroceria);
-
-    // Los vidrios: una cabina más clara y, encima, el techo; lo que asoma por
-    // delante es el parabrisas y por detrás, la luneta, más angosta.
-    canvas
-      ..drawRRect(
-        caja(
-          izquierda + 1.7 * u,
-          frente + 8.4 * u,
-          derecha - 1.7 * u,
-          cola - 5.4 * u,
-          3.2 * u,
-        ),
-        Paint()..color = Color.lerp(bodyColor, const Color(0xFFC4D4E3), 0.5)!,
-      )
-      ..drawRRect(
-        caja(
-          izquierda + 2.9 * u,
-          frente + 14.2 * u,
-          derecha - 2.9 * u,
-          cola - 9 * u,
-          2.2 * u,
-        ),
-        Paint()..color = Color.lerp(bodyColor, const Color(0xFFFFFFFF), 0.07)!,
-      );
-
-    // El letrero del techo, atravesado: lo que distingue a un colectivo.
-    final letrero = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(c.dx, c.dy + 1.4 * u),
-        width: 9.4 * u,
-        height: 3.8 * u,
-      ),
-      Radius.circular(1.2 * u),
-    );
-    canvas
-      ..drawRRect(letrero, Paint()..color = signColor)
-      ..drawRRect(
-        letrero.deflate(0.3),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.6
-          ..color = const Color(0x99000000),
-      );
-
-    // Faros adelante y luces rojas atrás: dicen para dónde va aunque el auto
-    // se vea chico.
-    final faros = Paint()..color = const Color(0xFFFFF1B8);
-    final luces = Paint()..color = const Color(0xFFE5484D);
-    for (final lado in const [-1.0, 1.0]) {
-      canvas
-        ..drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: Offset(c.dx + lado * 5 * u, frente + 2.3 * u),
-              width: 3.6 * u,
-              height: 1.8 * u,
-            ),
-            Radius.circular(0.9 * u),
-          ),
-          faros,
-        )
-        ..drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: Offset(c.dx + lado * 5.2 * u, cola - 1.7 * u),
-              width: 3.2 * u,
-              height: 1.5 * u,
-            ),
-            Radius.circular(0.7 * u),
-          ),
-          luces,
-        );
-    }
+    final pixeles = lado * devicePixelRatio;
+    return _aPng(recorder.endRecording(), pixeles, pixeles);
   }
+}
+
+/// El colectivo —un sedán negro con el letrero amarillo en el techo— visto
+/// desde una de sus [directions] direcciones.
+///
+/// Los cuadros salen de una sola imagen, que genera
+/// `scripts/sprite_colectivo/generar.dart`. Son los mismos para toda la flota:
+/// lo que cambia de un colectivo a otro es su disco ([CarDisc]).
+@immutable
+class CarSprite implements MapImage {
+  const CarSprite(this.frame) : assert(frame >= 0 && frame < directions);
+
+  /// El cuadro que muestra a un auto con rumbo [heading] en un mapa girado
+  /// [bearing] e inclinado [tilt], todo en grados.
+  ///
+  /// Se elige por la dirección en que se ve su calle en la pantalla: con el
+  /// mapa inclinado el suelo se aplasta, y una calle en diagonal se ve más
+  /// acostada de lo que es.
+  factory CarSprite.para({
+    required double heading,
+    double bearing = 0,
+    double tilt = 0,
+  }) {
+    final enElSuelo = (heading - bearing) * math.pi / 180;
+    final enPantalla = math.atan2(
+      math.sin(enElSuelo),
+      math.cos(enElSuelo) * math.cos(tilt * math.pi / 180),
+    );
+    if (!enPantalla.isFinite) return const CarSprite(0);
+    return CarSprite(
+      (enPantalla / (2 * math.pi) * directions).round() % directions,
+    );
+  }
+
+  static const String asset = 'assets/map/colectivo.png';
+  static const int directions = 24;
+  static const int _columnas = 6;
+
+  /// Lado del cuadro en el mapa, en píxeles lógicos. El auto ocupa la mayor
+  /// parte; el resto es su sombra.
+  static const double size = 56;
+
+  static List<CarSprite> get all => [
+    for (var i = 0; i < directions; i++) CarSprite(i),
+  ];
+
+  /// Desde el cuadro 0, que mira hacia arriba, en sentido horario.
+  final int frame;
+
+  @override
+  String get key => 'auto_$frame';
+
+  static Future<ui.Image>? _hoja;
+
+  static Future<ui.Image> _cargarHoja() async {
+    final datos = await rootBundle.load(asset);
+    final codec = await ui.instantiateImageCodec(datos.buffer.asUint8List());
+    return (await codec.getNextFrame()).image;
+  }
+
+  @override
+  Future<Uint8List> toPng(double devicePixelRatio) async {
+    final ui.Image hoja;
+    try {
+      hoja = await (_hoja ??= _cargarHoja());
+    } catch (_) {
+      // Que el próximo intento la vuelva a leer.
+      _hoja = null;
+      rethrow;
+    }
+    final lado = hoja.width / _columnas;
+    final pixeles = size * devicePixelRatio;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      hoja,
+      Rect.fromLTWH(
+        (frame % _columnas) * lado,
+        (frame ~/ _columnas) * lado,
+        lado,
+        lado,
+      ),
+      Rect.fromLTWH(0, 0, pixeles, pixeles),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    return _aPng(recorder.endRecording(), pixeles, pixeles);
+  }
+
+  @override
+  bool operator ==(Object other) => other is CarSprite && other.frame == frame;
+
+  @override
+  int get hashCode => frame.hashCode;
 }
 
 /// Un marcador de [MarkerIcon.circle] con una etiqueta chica debajo (el nombre

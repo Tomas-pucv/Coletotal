@@ -55,6 +55,7 @@ informa Android (`salida`, desde Android 11) y los datos del teléfono
 - Al tocar un icono: sólo esa línea, con flechas que muestren hacia dónde va, y
   sólo sus colectivos.
 - «Ver todas las líneas»: donde comparten calle van una al lado de la otra.
+- Al girar el mapa con dos dedos, los autos giran con él.
 - Repetir en claro, oscuro y satelital. Con todas las líneas, fijarse si el mapa
   va lento en un teléfono modesto.
 
@@ -63,6 +64,8 @@ informa Android (`salida`, desde Android 11) y los datos del teléfono
 - El recorrido se lee de un vistazo con el teléfono en el soporte, y «Cambiar»
   se acierta sin mirar mucho.
 - Los colegas se ven con su recorrido y su patente.
+- En la vista 3D, los autos de los colegas quedan alineados con su calle, también
+  al doblar: el que va adelante se ve de espaldas y el que viene, de frente.
 
 ## 5. Contraseñas
 

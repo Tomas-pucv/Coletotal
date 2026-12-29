@@ -72,10 +72,10 @@ double rumboDeColectivo(ColectivoActivo colectivo) {
 const Color _discoDelAuto = Color(0xFFFFFFFF);
 
 /// Un colectivo en servicio, para el mapa del pasajero, el del chofer y la
-/// consola de flota: un auto negro con su letrero amarillo, visto desde
-/// arriba, que apunta hacia donde va.
+/// consola de flota: un auto negro con su letrero amarillo, que gira hacia
+/// donde va.
 ///
-/// Con [linea], el anillo que lo rodea es del color de su línea —el mismo de
+/// Con [linea], el anillo a sus pies es del color de su línea —el mismo de
 /// su recorrido en el mapa— y una etiqueta debajo dice cuál es ("10 T"). Sin
 /// línea, el anillo es el verde de "en servicio". [oscuro] es si el mapa lo es
 /// (ver `mapaOscuro`), para el tono de la etiqueta. [selected] es la unidad
@@ -99,9 +99,7 @@ MapVehicle colectivoMarker(
     id: 'colectivo_${colectivo.uid}',
     point: LatLng(colectivo.latitud, colectivo.longitud),
     heading: rumboDeColectivo(colectivo),
-    icon: CarIcon(
-      bodyColor: kColeTotalInk,
-      signColor: kColeTotalYellow,
+    icon: CarDisc(
       ringColor: isMe
           ? primary
           // El verde del tema claro: es el que se lee sobre el disco blanco.

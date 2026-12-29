@@ -58,38 +58,103 @@ void main() {
     });
   });
 
-  group('CarIcon', () {
-    CarIcon auto({Color anillo = Colors.green, double diametro = 44}) =>
-        CarIcon(
-          bodyColor: Colors.black,
-          signColor: Colors.yellow,
+  group('CarDisc', () {
+    CarDisc disco({Color anillo = Colors.green, double diametro = 44}) =>
+        CarDisc(
           ringColor: anillo,
           borderColor: Colors.white,
           diameter: diametro,
           tapTarget: 48,
         );
 
-    test('los autos de la misma capacidad comparten la imagen', () {
-      // Con veinte colectivos hay tres imágenes, una por capacidad.
-      expect(auto().key, auto().key);
-      expect(auto().key, isNot(auto(anillo: Colors.red).key));
-      expect(auto().key, isNot(auto(diametro: 52).key));
+    test('los autos de la misma línea comparten el disco', () {
+      expect(disco().key, disco().key);
+      expect(disco().key, isNot(disco(anillo: Colors.red).key));
+      expect(disco().key, isNot(disco(diametro: 52).key));
     });
 
     test('conserva el área táctil, y el disco más grande no queda cortado', () {
-      expect(auto().extent, 48);
-      expect(auto(diametro: 52).extent, greaterThan(52));
+      expect(disco().extent, 48);
+      expect(disco(diametro: 52).extent, greaterThan(52));
     });
 
-    testWidgets('la imagen es cuadrada: el auto gira sobre su centro', (
+    test('un disco más grande lleva un auto más grande', () {
+      expect(disco().scale, 1);
+      expect(disco(diametro: 52).scale, greaterThan(1));
+    });
+
+    testWidgets('la imagen es cuadrada, con el disco al centro', (
       tester,
     ) async {
       await tester.runAsync(() async {
-        final png = await auto().toPng(3);
+        final png = await disco().toPng(3);
         final codec = await ui.instantiateImageCodec(png);
         final imagen = (await codec.getNextFrame()).image;
         expect((imagen.width, imagen.height), (144, 144));
         imagen.dispose();
+      });
+    });
+  });
+
+  group('CarSprite', () {
+    int cuadro(double heading, {double bearing = 0, double tilt = 0}) =>
+        CarSprite.para(heading: heading, bearing: bearing, tilt: tilt).frame;
+
+    test('hay un cuadro cada 15°, en sentido horario desde el norte', () {
+      expect(cuadro(0), 0);
+      expect(cuadro(15), 1);
+      expect(cuadro(90), 6);
+      expect(cuadro(180), 12);
+      expect(cuadro(270), 18);
+      // Al más cercano, y al norte también por el otro lado.
+      expect(cuadro(7), 0);
+      expect(cuadro(8), 1);
+      expect(cuadro(353), 0);
+      expect(cuadro(352), 23);
+    });
+
+    test('al girar el mapa, el auto se ve desde otro lado', () {
+      // Navegando hacia el este, el que va adelante se ve de espaldas y el que
+      // viene de frente, de frente.
+      expect(cuadro(90, bearing: 90), 0);
+      expect(cuadro(270, bearing: 90), 12);
+      expect(cuadro(10, bearing: 350), 1);
+    });
+
+    test('con el mapa inclinado sigue la calle como se ve en la pantalla', () {
+      // Una calle a 45° se ve a 63° con la cámara a 60°.
+      expect(cuadro(45), 3);
+      expect(cuadro(45, tilt: 60), 4);
+      // Derecho y de costado no cambian.
+      expect(cuadro(0, tilt: 60), 0);
+      expect(cuadro(90, tilt: 60), 6);
+    });
+
+    test('un rumbo inválido no rompe el mapa', () {
+      expect(cuadro(double.nan), 0);
+    });
+
+    testWidgets('cada dirección tiene su dibujo, entero y sin cortes', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final vistos = <int>{};
+        for (final auto in CarSprite.all) {
+          final codec = await ui.instantiateImageCodec(await auto.toPng(3));
+          final imagen = (await codec.getNextFrame()).image;
+          expect((imagen.width, imagen.height), (168, 168));
+          final datos = (await imagen.toByteData())!.buffer.asUint8List();
+          imagen.dispose();
+          vistos.add(Object.hashAll(datos));
+          int alfa(int x, int y) => datos[(y * 168 + x) * 4 + 3];
+          expect(alfa(84, 84), 255, reason: 'cuadro ${auto.frame}');
+          for (var k = 0; k < 168; k++) {
+            for (final (x, y) in [(k, 0), (k, 167), (0, k), (167, k)]) {
+              expect(alfa(x, y), 0, reason: 'cuadro ${auto.frame} en $x,$y');
+            }
+          }
+        }
+        expect(vistos, hasLength(CarSprite.directions));
       });
     });
   });

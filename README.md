@@ -73,9 +73,9 @@ código nuevo.
   centro"), la ruta a pie hasta el punto de subida y los terminales marcados
   con el nombre oficial de la cartola. En un viaje armado se resalta sólo el
   tramo que se recorre arriba del colectivo.
-- Cada colectivo en el mapa es un auto negro con su letrero amarillo, visto
-  desde arriba: apunta hacia donde va, se desliza suavemente de una posición a
-  la siguiente y lleva un anillo del color de su línea y su etiqueta.
+- Cada colectivo en el mapa es un auto negro con su letrero amarillo que gira
+  hacia donde va, se desliza suavemente de una posición a la siguiente y lleva a
+  sus pies un anillo del color de su línea y su etiqueta.
 - Pestaña **Líneas**: las líneas activas de la garita ordenadas de la más
   cercana a la más lejana, con cuántos colectivos circulan en cada una.
 - **Ruta a pie** hasta el punto donde hacerle la seña al colectivo, con
@@ -331,6 +331,10 @@ Motor del mapa: [MapLibre](https://maplibre.org) (BSD). Límites para recortar:
 público; regiones y comunas: Biblioteca del Congreso Nacional, CC BY 3.0 IGO).
 Vista satelital: Esri World Imagery.
 
+El colectivo del mapa (`assets/map/colectivo.png`, 24 direcciones) es un dibujo
+propio, sin imágenes de terceros. Para cambiarlo se edita su modelo y se vuelve a
+generar: `dart run scripts/sprite_colectivo/generar.dart`.
+
 ## Estructura del proyecto
 
 ```
@@ -348,7 +352,7 @@ lib/
 └── widgets/      Menú lateral, sugerencias de viaje, buscador, mapa
 ```
 
-Verificación: `flutter analyze` y `flutter test` (372 pruebas, sin red ni
+Verificación: `flutter analyze` y `flutter test` (378 pruebas, sin red ni
 Firebase). Entre ellas hay pruebas de contrato que leen `firestore.rules` y
 `database.rules.json` y fallan si el cliente escribe un campo que las reglas
 rechazarían, pruebas de accesibilidad de las pantallas principales (letra al

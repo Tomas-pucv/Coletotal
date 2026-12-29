@@ -251,6 +251,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
   static const _marcadores = 'app_marcadores';
   static const _ocultables = 'app_marcadores_ocultables';
   static const _vehiculos = 'app_vehiculos';
+  static const _autos = 'app_vehiculos_autos';
   static const _etiquetas = 'app_vehiculos_etiquetas';
 
   /// Entre una flecha y la siguiente, en píxeles lógicos: las reparte
@@ -312,6 +313,13 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
   final Map<String, _Deslizamiento> _deslizamientos = {};
   late final Ticker _reloj;
   Duration _ultimoCuadro = Duration.zero;
+
+  /// Desde dónde se ven los autos dibujados: el giro del mapa y su
+  /// inclinación, en grados.
+  ({double rumbo, double inclinacion}) _camaraAutos = (
+    rumbo: 0,
+    inclinacion: 0,
+  );
   bool _pintandoVehiculos = false;
   bool _vehiculosPendientes = false;
 
@@ -443,12 +451,13 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     ['linear'],
     ['zoom'],
     11,
-    0.6,
+    ['*', 0.6, _escala],
     13,
-    0.78,
+    ['*', 0.78, _escala],
     15,
-    1,
+    _escala,
   ];
+  static const List<Object> _escala = ['get', 'escala'];
 
   /// Capas de la app. Las líneas, sus flechas, el halo y el pulso van debajo
   /// de [debajoDe], la primera capa de nombres del mapa base; las insignias de
@@ -712,9 +721,9 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     );
 
     // Los vehículos, encima de los marcadores: lo que se mueve no queda
-    // debajo de lo que está quieto. El auto gira con su rumbo y va acostado
-    // sobre el mapa, también con la cámara inclinada del chofer; su etiqueta
-    // es otra capa, que no gira.
+    // debajo de lo que está quieto. Son tres capas: el disco, acostado en el
+    // suelo también con la cámara inclinada del chofer; el auto, de pie, con
+    // el cuadro que toca según hacia dónde va (ver [CarSprite]); y su etiqueta.
     await map.addGeoJsonSource(_vehiculos, vacio);
     await map.addSymbolLayer(
       _vehiculos,
@@ -722,10 +731,23 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       ml.SymbolLayerProperties(
         iconImage: ['get', 'icono'],
         iconOpacity: ['get', 'opacidad'],
-        iconRotate: ['get', 'rumbo'],
         iconSize: _tamanoVehiculos,
         iconRotationAlignment: 'map',
         iconPitchAlignment: 'map',
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+        symbolSortKey: ordenado,
+      ),
+    );
+    await map.addSymbolLayer(
+      _vehiculos,
+      _autos,
+      ml.SymbolLayerProperties(
+        iconImage: ['get', 'auto'],
+        iconOpacity: ['get', 'opacidad'],
+        iconSize: _tamanoVehiculos,
+        iconRotationAlignment: 'viewport',
+        iconPitchAlignment: 'viewport',
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
         symbolSortKey: ordenado,
@@ -764,7 +786,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       if (i != null && i >= 0 && i < lines.length) lines[i].onTap?.call();
       return;
     }
-    if (layerId == _vehiculos || layerId == _etiquetas) {
+    if (layerId == _vehiculos || layerId == _autos || layerId == _etiquetas) {
       for (final vehiculo in widget.vehicles) {
         if (vehiculo.id == id) {
           vehiculo.onTap?.call();
@@ -790,16 +812,25 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
 
   void _alQuedarQuieta() {
     if (_accesible) unawaited(_actualizarSemanticas());
-    if (_map?.cameraPosition?.target case final c?) {
+    if (_map?.cameraPosition case final camara?) {
+      final c = camara.target;
       widget.onCameraIdle?.call(LatLng(c.latitude, c.longitude));
+      // Cómo quedó al final, por si el último movimiento no lo trajo.
+      _alMoverCamara(camara);
     }
-    // El rumbo final, por si el último movimiento no lo trajo.
-    final rumbo = _map?.cameraPosition?.bearing;
-    if (rumbo != null) _avisarRumbo(rumbo);
   }
 
-  void _alMoverCamara(ml.CameraPosition posicion) =>
-      _avisarRumbo(posicion.bearing);
+  void _alMoverCamara(ml.CameraPosition posicion) {
+    _avisarRumbo(posicion.bearing);
+    // Al girar o inclinar el mapa, los autos se ven desde otro lado. Al
+    // moverlo o acercarlo, no: ahí no hay nada que reenviar.
+    if ((posicion.bearing - _camaraAutos.rumbo).abs() < 1 &&
+        (posicion.tilt - _camaraAutos.inclinacion).abs() < 1) {
+      return;
+    }
+    _camaraAutos = (rumbo: posicion.bearing, inclinacion: posicion.tilt);
+    if (widget.vehicles.isNotEmpty) _pintarVehiculos();
+  }
 
   void _avisarRumbo(double rumbo) {
     if ((rumbo - _rumbo).abs() < 0.1) return;
@@ -843,6 +874,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     final iconos = <MapImage>[
       for (final marker in markers) marker.icon,
       for (final vehiculo in widget.vehicles) ...[vehiculo.icon, ?vehiculo.tag],
+      if (widget.vehicles.isNotEmpty) ...CarSprite.all,
       for (final line in widget.lines) ...[
         if (line.dotted) line.dotIcon,
         ?line.badge,
@@ -1059,6 +1091,10 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     }
     final vehiculos = widget.vehicles;
     // Sus imágenes las agrega `_enviar`, que al terminar vuelve a llamar acá.
+    if (vehiculos.isNotEmpty &&
+        !CarSprite.all.every((auto) => _imagenes.contains(auto.key))) {
+      return;
+    }
     for (final v in vehiculos) {
       if (!_imagenes.contains(v.icon.key)) return;
       if (v.tag case final tag? when !_imagenes.contains(tag.key)) return;
@@ -1097,9 +1133,12 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         ) when _finito(punto))
           _punto(v.id, punto, {
             'icono': v.icon.key,
-            // Con un decimal: el mapa no distingue menos, y el texto que se
-            // compara para no reenviar lo mismo queda más corto.
-            'rumbo': (rumbo * 10).round() / 10,
+            'auto': CarSprite.para(
+              heading: rumbo,
+              bearing: _camaraAutos.rumbo,
+              tilt: _camaraAutos.inclinacion,
+            ).key,
+            'escala': v.icon.scale,
             'opacidad': v.opacity,
             'orden': i,
             if (v.tag case final tag?) 'etiqueta': tag.key,
@@ -1404,10 +1443,8 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
             onMapLongClick: _alMantenerPresionado,
             onCameraIdle: _alQuedarQuieta,
             onCameraMove: _alMoverCamara,
-            // Los movimientos de cámara cruzan al lado de Dart en cada cuadro:
-            // sólo si alguien quiere el rumbo o el centro.
-            trackCameraPosition:
-                widget.onBearingChanged != null || widget.onCameraIdle != null,
+            // Los autos se dibujan según desde dónde se los mira.
+            trackCameraPosition: true,
             cameraTargetBounds: ml.CameraTargetBounds(
               ml.LatLngBounds(
                 southwest: _ml(kChileBounds.southWest),
