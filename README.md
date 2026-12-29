@@ -366,7 +366,8 @@ de cartolas MTT y el optimizador híbrido de rutas.
    la auditoría de turnos.
 2. Firmar siempre con la **misma** llave, o Android rechaza el APK nuevo
    encima del instalado. La llave se crea una sola vez y se guarda fuera del
-   repositorio:
+   repositorio, con una copia en otro lugar. La de la 0.4.5 es nueva: quien
+   tenga la 0.4.4 debe desinstalarla antes. Para crearla:
    ```bash
    keytool -genkey -v -keystore coletotal-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias coletotal
    ```
@@ -378,12 +379,15 @@ de cartolas MTT y el optimizador híbrido de rutas.
    storeFile=C:/ruta/a/coletotal-release.jks
    ```
    Sin ese archivo el APK se firma con la llave de debug del computador.
-3. `flutter build apk --release` y subir el APK (se recomienda GitHub
-   Releases). Pesa unos 192 MB: 60 son el mapa base, 27 los datos de ruteo
-   y unos 50 los motores de MapLibre y Valhalla para tres arquitecturas
-   (Android guarda sus bibliotecas sin comprimir). Con `--split-per-abi`, el
-   APK de `arm64-v8a` (el de casi todos los teléfonos actuales) queda en unos
-   125 MB, porque deja fuera las bibliotecas de las otras arquitecturas.
+3. Compilar un APK por arquitectura y subirlos a GitHub Releases:
+   ```bash
+   flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+   ```
+   El de `arm64-v8a` (casi todos los teléfonos actuales) pesa 131 MB: 60 son el
+   mapa base, 27 los datos de ruteo y el resto, sobre todo, los motores de
+   MapLibre y Valhalla. Siempre con `--split-per-abi`: le suma 2000 al número
+   interno de versión (1000 en el de 32 bits), y Android no instala encima un
+   APK con un número más bajo.
 
 ## Limitaciones conocidas
 
