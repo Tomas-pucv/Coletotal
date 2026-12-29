@@ -240,6 +240,10 @@ class TurnoService extends ChangeNotifier {
       // Configura el GPS en modo conductor (servicio en primer plano) antes de
       // iniciar la publicación de telemetría.
       final locationIssue = await _location.setDriverMode(true);
+      // Se pide antes de comprobar si se canceló: una espera más adelante dejaría
+      // terminar el turno antes de abrir su auditoría, que quedaría abierta y al
+      // volver se ofrecería continuarlo.
+      final telefono = await SegundoPlano.telefono();
       final currentProfile = _auth.profile;
       if (_cancelRequested ||
           currentProfile == null ||
@@ -276,7 +280,7 @@ class TurnoService extends ChangeNotifier {
         garitaId: profile.garitaId,
         recorridoId: recorrido?.id,
         recorridoNombre: recorrido?.nombre,
-        telefono: await SegundoPlano.telefono(),
+        telefono: telefono,
       );
     } catch (e) {
       debugPrint('TurnoService: no se pudo iniciar el turno: $e');

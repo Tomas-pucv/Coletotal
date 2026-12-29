@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:latlong2/latlong.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
@@ -213,7 +213,10 @@ class AppMap extends StatefulWidget {
   /// crearse.
   final MapNavigation? navigation;
   final bool rotateGesturesEnabled;
-  final Alignment attributionAlignment;
+
+  /// Dónde va el crédito del mapa. Con `null` lo pone la pantalla, con
+  /// [MapCredit]: las que tienen una tarjeta abajo la taparían.
+  final Alignment? attributionAlignment;
 
   /// Cuando ya se puede mover la cámara.
   final VoidCallback? onMapReady;
@@ -1355,16 +1358,16 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       }
     }
 
-    final atribucion = MapAttribution(
-      style: widget.style,
-      alignment: widget.attributionAlignment,
-    );
+    final atribucion = switch (widget.attributionAlignment) {
+      final esquina? => MapAttribution(style: widget.style, alignment: esquina),
+      null => null,
+    };
     if (!AppMap.supported || !_basemap.isReady) {
       return Stack(
         fit: StackFit.expand,
         children: [
           ColoredBox(color: scheme.surfaceContainerHighest),
-          atribucion,
+          ?atribucion,
         ],
       );
     }
@@ -1451,7 +1454,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
               child: const SizedBox.expand(),
             ),
           ),
-        atribucion,
+        ?atribucion,
       ],
     );
   }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_es.dart';
@@ -744,6 +744,240 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Entendido'**
   String get gotIt;
+
+  /// No description provided for @authSlot.
+  ///
+  /// In es, this message translates to:
+  /// **'Conductor {n}'**
+  String authSlot(int n);
+
+  /// No description provided for @authSlotHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Si varios conductores usan el mismo auto, cada uno entra con su número y su propia contraseña.'**
+  String get authSlotHelp;
+
+  /// No description provided for @codesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Códigos de garita'**
+  String get codesTitle;
+
+  /// No description provided for @codesDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea, activa o desactiva códigos para inscribir conductores y administradores'**
+  String get codesDesc;
+
+  /// No description provided for @codesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin códigos de acceso'**
+  String get codesEmptyTitle;
+
+  /// No description provided for @codesEmptyBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea un código de conductor o de administrador para inscribir usuarios en tu garita.'**
+  String get codesEmptyBody;
+
+  /// No description provided for @codesNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Comparte el código de conductor sólo con los conductores de tu línea. Si un código se filtra, apágalo aquí y crea uno nuevo.'**
+  String get codesNotice;
+
+  /// No description provided for @codeNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo código'**
+  String get codeNew;
+
+  /// No description provided for @codeNewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo código de garita'**
+  String get codeNewTitle;
+
+  /// No description provided for @codeLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Código'**
+  String get codeLabel;
+
+  /// No description provided for @codeHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: CONDUCTORSERRANOS'**
+  String get codeHint;
+
+  /// No description provided for @codeRandom.
+  ///
+  /// In es, this message translates to:
+  /// **'Generar código aleatorio'**
+  String get codeRandom;
+
+  /// No description provided for @codeTooShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo 4 caracteres.'**
+  String get codeTooShort;
+
+  /// No description provided for @codeUseConductor.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa CONDUCTOR en lugar de CHOFER o COLECTIVERO.'**
+  String get codeUseConductor;
+
+  /// No description provided for @codeRoleOn.
+  ///
+  /// In es, this message translates to:
+  /// **'{rol} · Activo'**
+  String codeRoleOn(String rol);
+
+  /// No description provided for @codeRoleOff.
+  ///
+  /// In es, this message translates to:
+  /// **'{rol} · Desactivado'**
+  String codeRoleOff(String rol);
+
+  /// No description provided for @codeCopy.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar código'**
+  String get codeCopy;
+
+  /// No description provided for @codeCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Código {codigo} copiado.'**
+  String codeCopied(String codigo);
+
+  /// No description provided for @codeSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Código {codigo} guardado.'**
+  String codeSaved(String codigo);
+
+  /// No description provided for @codeDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar código'**
+  String get codeDelete;
+
+  /// No description provided for @codeDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Código eliminado.'**
+  String get codeDeleted;
+
+  /// No description provided for @codeDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar código de garita'**
+  String get codeDeleteTitle;
+
+  /// No description provided for @codeDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se eliminará el código «{codigo}». Quienes ya se registraron conservan su cuenta, pero nadie más podrá inscribirse con él.'**
+  String codeDeleteBody(String codigo);
+
+  /// No description provided for @routeLineLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Línea'**
+  String get routeLineLabel;
+
+  /// No description provided for @routeLineHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: Línea 10'**
+  String get routeLineHint;
+
+  /// No description provided for @routeVariantLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Variante'**
+  String get routeVariantLabel;
+
+  /// No description provided for @routeVariantHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: T, V-1'**
+  String get routeVariantHint;
+
+  /// No description provided for @routeVariantName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la variante'**
+  String get routeVariantName;
+
+  /// No description provided for @routeVariantNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: Belloto 2000 - Las Rosas, Troncos Viejos...'**
+  String get routeVariantNameHint;
+
+  /// No description provided for @routeNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: Línea 10 [T] Belloto 2000'**
+  String get routeNameHint;
+
+  /// No description provided for @routeStreetsCount.
+  ///
+  /// In es, this message translates to:
+  /// **'Calles {sentido} ({cantidad})'**
+  String routeStreetsCount(String sentido, int cantidad);
+
+  /// No description provided for @routeStreetHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar calle o pegar varias (;)'**
+  String get routeStreetHint;
+
+  /// No description provided for @routeStreetNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró la calle «{calle}» en Quilpué: quedó fuera del trazado automático.'**
+  String routeStreetNotFound(String calle);
+
+  /// No description provided for @routeStreetsAdded.
+  ///
+  /// In es, this message translates to:
+  /// **'{total, plural, one{1 calle agregada} other{{total} calles agregadas}} ({trazadas} en el mapa)'**
+  String routeStreetsAdded(int total, int trazadas);
+
+  /// No description provided for @routePasteTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar la cartola completa'**
+  String get routePasteTooltip;
+
+  /// No description provided for @routePasteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar cartola ({sentido})'**
+  String routePasteTitle(String sentido);
+
+  /// No description provided for @routePasteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega las calles de la cartola oficial del MTT, separadas por punto y coma o en líneas distintas.'**
+  String get routePasteBody;
+
+  /// No description provided for @routePasteHint.
+  ///
+  /// In es, this message translates to:
+  /// **'SERRANO; COVADONGA; SAN MARTIN; BAQUEDANO; ...'**
+  String get routePasteHint;
+
+  /// No description provided for @routePasteAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Trazar'**
+  String get routePasteAction;
 
   /// No description provided for @recoverTitle.
   ///

@@ -25,12 +25,18 @@ activo y qué permite hacer.
 | Perfil | Cómo se entra | Para qué sirve |
 |---|---|---|
 | **Invitado** | Sin registro | Consultar el mapa y las líneas, buscar cómo llegar y ver los colectivos en circulación |
-| **Colectivero** | Patente + contraseña | Transmitir su posición a los pasajeros y a la garita durante el turno |
+| **Colectivero** | Correo + contraseña (o patente, en las cuentas anteriores a la 0.4.5) | Transmitir su posición a los pasajeros y a la garita durante el turno |
 | **Administrador de garita** | Correo + contraseña | Dibujar las líneas, gestionar choferes y monitorear la flota |
 
 Los dos perfiles con cuenta se registran con un **código de garita** que entrega
 el administrador. El código determina el rol: no se elige en el formulario, y
 las reglas de Firestore lo verifican en el servidor al crear la cuenta.
+
+**Contraseña olvidada:** «¿Olvidaste tu contraseña?» manda un enlace al correo.
+Las cuentas que sólo tienen patente no reciben correo: su chofer puede agregar
+uno desde el menú, fuera de turno, y desde que lo confirma entra con él. Si ya
+perdió la contraseña, el administrador deshabilita la cuenta y le entrega un
+código nuevo.
 
 ## Funcionalidades
 
@@ -40,12 +46,11 @@ las reglas de Firestore lo verifican en el servidor al crear la cuenta.
 - **Colectivos en vivo** sobre el mapa, identificados con el color y la etiqueta
   de su línea/variante (p. ej. `"10 T"`). Una unidad que lleva más de 45 s sin
   señal se dibuja atenuada, y a los 3 min desaparece.
-- **Modo Radar (1 km) y Modo Foco (2 km)**: en vista general el mapa muestra los
-  colectivos en un radio de 1 km alrededor del pasajero y dibuja únicamente las
-  líneas de esos vehículos cercanos para evitar saturación visual. Al tocar un
-  colectivo o elegir una línea en la pestaña **Líneas**, el mapa pasa a Modo
-  Foco sobre esa línea y amplía el radio de visualización de sus colectivos a
-  2 km.
+- **Sin límite de distancia**: se ven todos los colectivos en servicio y un
+  ícono por línea, sin trazar los recorridos. Al tocar un ícono o un colectivo,
+  o al elegir una línea en la pestaña **Líneas**, se dibuja sólo esa línea con
+  sus colectivos. El botón **Ver todas las líneas** las traza todas; donde
+  comparten calle, cada una va por su carril.
 - Al tocar un colectivo: su patente, su línea y variante, hacia qué terminal se
   dirige, hace cuánto se lo vio y su trazado dibujado sobre el mapa.
 - **Buscador de direcciones y optimizador híbrido en cascada (2 niveles)**: se
@@ -63,8 +68,8 @@ las reglas de Firestore lo verifican en el servidor al crear la cuenta.
   Incluye un catálogo local de 26 lugares de Quilpué y normalización insensible
   a tildes.
 - **Puntos de seña** en vez de paraderos. Al seleccionar una línea se dibujan
-  sus dos sentidos lado a lado, cada uno por su carril con flechas de sentido de
-  marcha, un punto de seña por sentido ("Hacia Alto el Yugo", "Hacia el
+  sus dos sentidos lado a lado, el que se elige a todo color y con flechas de
+  sentido de marcha y el otro más claro, un punto de seña por sentido ("Hacia Alto el Yugo", "Hacia el
   centro"), la ruta a pie hasta el punto de subida y los terminales marcados
   con el nombre oficial de la cartola. En un viaje armado se resalta sólo el
   tramo que se recorre arriba del colectivo.
@@ -84,19 +89,25 @@ las reglas de Firestore lo verifican en el servidor al crear la cuenta.
   dinámicamente a mayor velocidad. Al mover el mapa deja de seguirlo y aparece
   **Volver a centrar**; el botón **2D/3D** alterna entre la vista plana con el
   norte arriba y la de navegación. La pantalla permanece encendida durante el
-  turno. Al primer turno la app solicita permiso de notificaciones y exclusión
-  de ahorro de batería para transmitir con la pantalla bloqueada.
+  turno. La app solicita permiso de notificaciones y exclusión de ahorro de
+  batería, y explica los ajustes propios de cada marca de teléfono que pueden
+  cortar la transmisión.
 - En el mapa se destaca su línea con las flechas de su sentido, las demás
-  líneas atenuadas y los demás colectivos en servicio.
+  líneas atenuadas y los demás colectivos en servicio, con su línea y patente
+  (p. ej. `"10 T · BBCC·12"`).
 - Las pestañas del chofer son Turno, Líneas y Preferencias.
-- Elección de la **línea** que se está cubriendo (se recuerda entre turnos y
-  se puede cambiar en pleno turno).
+- Elección del **recorrido** que se está cubriendo, con un botón a todo el
+  ancho (se recuerda entre turnos y se puede cambiar en pleno turno).
 - Transmisión GPS en segundo plano mientras el turno está activo, con
-  servicio en primer plano y notificación persistente.
-- Confirmación en vivo ("última posición enviada hace 3 s") y aviso cuando no
-  hay señal; la posición se reenvía sola al recuperarla.
-- Auditoría del turno (pérdidas de GPS y de señal, cambios de recorrido) que se
-  sube a Firestore al terminar, también si la app se cerró a mitad del turno.
+  servicio en primer plano y notificación persistente: cada 1 s en movimiento y
+  cada 5 s detenido. El turno sigue aunque se cierre la pantalla de la app.
+- Confirmación en vivo de la última posición enviada y aviso cuando no hay GPS
+  o conexión; ambos se reintentan solos.
+- Si el teléfono cierra la app a mitad del turno, al volver a abrirla pregunta
+  si continuarlo o terminarlo. Nunca vuelve a transmitir sin preguntar.
+- Auditoría del turno (pérdidas de GPS y de señal, cambios de recorrido, motivo
+  por el que Android cerró la app, y marca, modelo y versión del teléfono) que
+  se sube a Firestore al terminar.
 - Aviso de consentimiento de geolocalización (Ley 19.628).
 
 ### Administrador de garita
@@ -148,7 +159,7 @@ las reglas de Firestore lo verifican en el servidor al crear la cuenta.
 | Valhalla (dentro del teléfono), con OSRM de respaldo / OpenRouteService | Rutas a pie y trazado de los recorridos, también sin conexión |
 | `shared_preferences` | Preferencias e historial local |
 
-**Requisitos:** Flutter ≥ 3.44, Dart ≥ 3.12. Probado en Android; iOS necesita
+**Requisitos:** Flutter ≥ 3.47, Dart ≥ 3.13 y JDK 21. Probado en Android; iOS necesita
 además `ios/Runner/GoogleService-Info.plist`, que no está en el repositorio.
 
 ## Puesta en marcha desde cualquier PC (Guía rápida de evaluación)
@@ -162,10 +173,14 @@ compilar y ejecutar la aplicación desde cualquier computador.
 
 ### 1. Requisitos previos en el PC
 
-1. **Flutter SDK** (≥ 3.44, incluye Dart ≥ 3.12) y **Git** en el `PATH`.
+1. **Flutter SDK** (≥ 3.47, incluye Dart ≥ 3.13) y **Git** en el `PATH`.
+   Probado con Flutter 3.50.4.
 2. **Android Studio** (o Android SDK + Command-line Tools) con un **dispositivo
    Android físico** conectado por USB (con *Depuración por USB* activa, Android
    7.0 / API 24 o superior) o un **Emulador Android (`arm64-v8a` o `x86_64`)**.
+   La compilación necesita **JDK 21**, que exige `maplibre_gl`; las versiones
+   recientes de Android Studio lo incluyen. Con otro JDK instalado:
+   `flutter config --jdk-dir <ruta>`.
    > **Nota:** MapLibre Native y el motor nativo de Valhalla corren sobre
    > **Android**. No se debe elegir Windows Desktop como destino de ejecución,
    > ya que `maplibre_gl` no tiene implementación nativa para escritorio.
@@ -206,6 +221,8 @@ arranca como **Invitado** mostrando el mapa y los recorridos sin configuración
 adicional. Si se desea desplegar un entorno Firebase propio desde cero:
 
 1. **Authentication → Sign-in method**: habilitar *Correo electrónico/contraseña*.
+   En **Templates** se puede revisar el texto en español de los correos de
+   recuperación y de cambio de correo.
 2. **Firestore Database**: crearla en modo producción (la región es permanente).
 3. **Desplegar las reglas**, que están versionadas en el repositorio:
    ```bash
@@ -331,15 +348,16 @@ lib/
 └── widgets/      Menú lateral, sugerencias de viaje, buscador, mapa
 ```
 
-Verificación: `flutter analyze` y `flutter test` (283 pruebas, sin red ni
+Verificación: `flutter analyze` y `flutter test` (372 pruebas, sin red ni
 Firebase). Entre ellas hay pruebas de contrato que leen `firestore.rules` y
 `database.rules.json` y fallan si el cliente escribe un campo que las reglas
-rechazarían, además de pruebas de estrés para el resolvedor de cartolas MTT y el
-optimizador híbrido de rutas.
+rechazarían, pruebas de accesibilidad de las pantallas principales (letra al
+doble, tamaño de los botones, contraste), y pruebas de estrés para el resolvedor
+de cartolas MTT y el optimizador híbrido de rutas.
 
 ## Publicar una versión
 
-1. Subir `version:` en `pubspec.yaml` (p. ej. `0.4.4+5`). Es la única fuente:
+1. Subir `version:` en `pubspec.yaml` (p. ej. `0.4.5+6`). Es la única fuente:
    la app la lee del propio APK para mostrarla en Preferencias y registrarla en
    la auditoría de turnos.
 2. Firmar siempre con la **misma** llave, o Android rechaza el APK nuevo
@@ -365,16 +383,16 @@ optimizador híbrido de rutas.
 
 ## Limitaciones conocidas
 
-- **Sin recuperación de contraseña para choferes.** La patente se traduce a un
-  correo sintético que no recibe mensajes; si un chofer pierde su contraseña,
-  el administrador deshabilita la cuenta y le entrega un código nuevo.
+- **Las cuentas de chofer creadas en la 0.4.5 no entran en la 0.4.4**, que sólo
+  acepta la patente.
 - **Las líneas que pasan dos veces por el mismo lugar** (un circuito que vuelve
   por la misma calle en el mismo sentido) se recomiendan por su primera pasada:
   el punto más cercano de un trayecto es el primero que encuentra.
 - **El cálculo de ETA todavía no está implementado.**
 - Las reglas de Realtime Database no pueden consultar Firestore: no saben si un
   chofer está deshabilitado, y el `garitaId` de la telemetría se filtra del
-  lado del cliente. La app cierra la sesión de un chofer deshabilitado en
+  lado del cliente. Tampoco saben el rol, así que cualquier cuenta registrada
+  podría publicar una posición. La app cierra la sesión de un chofer deshabilitado en
   cuanto la garita lo marca, pero las reglas por sí solas no lo impedirían.
 - La notificación del turno necesita, en Android 13 o superior, el permiso de
   notificaciones; sin él el servicio sigue transmitiendo, pero la

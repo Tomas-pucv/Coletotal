@@ -371,8 +371,12 @@ class FirebaseTelemetriaService {
   int _envio = 0;
 
   /// Lo que se escribe en el nodo del chofer. Entero la primera vez, y después
-  /// sólo la posición: los pasajeros descargan lo que se escribe, y el resto no
-  /// cambia de un segundo a otro.
+  /// sólo lo que cambia: los pasajeros descargan lo que se escribe.
+  ///
+  /// `conectado` va siempre: al pasar de wifi a datos móviles, el servidor puede
+  /// dar por perdida la conexión vieja cuando la nueva ya está transmitiendo, y
+  /// marcarlo como desconectado. Sin esto quedaba "sin señal" el resto del
+  /// turno.
   @visibleForTesting
   static Map<String, dynamic> cuerpo(
     ColectivoActivo colectivo, {
@@ -383,6 +387,7 @@ class FirebaseTelemetriaService {
     else ...{
       'latitud': colectivo.latitud,
       'longitud': colectivo.longitud,
+      'conectado': true,
     },
     // Marca de tiempo asignada por el servidor para independizar el cálculo de
     // vigencia respecto del reloj local de cada dispositivo.

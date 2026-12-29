@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/models/app_user.dart';
@@ -144,7 +144,7 @@ class _AppDrawerState extends State<AppDrawer> {
           NavigationDrawerDestination(
             icon: Icon(d.icon),
             selectedIcon: Icon(d.selectedIcon),
-            label: Text(d.label(l10n)),
+            label: _EtiquetaDePestana(d.label(l10n)),
           ),
 
         if (roleSection.isNotEmpty) ...[
@@ -361,17 +361,38 @@ class _RoleBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: foreground),
           const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// El nombre de una pestaña del menú. `NavigationDrawerDestination` le da un
+/// alto fijo y no la limita a lo ancho: con letra muy grande se salía del menú.
+/// Así se achica lo justo para caber.
+class _EtiquetaDePestana extends StatelessWidget {
+  const _EtiquetaDePestana(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 208),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(texto),
+    ),
+  );
 }
 
 /// La patente del colectivo dibujada como la placa chilena: blanca, con letras

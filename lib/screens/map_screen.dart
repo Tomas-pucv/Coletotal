@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/config/map_config.dart';
@@ -23,6 +23,7 @@ import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/utils/tile_coords.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/line_suggestions_sheet.dart';
+import 'package:taxi1/widgets/map_attribution.dart';
 import 'package:taxi1/widgets/map_compass_button.dart';
 import 'package:taxi1/widgets/map_overlay_card.dart';
 import 'package:taxi1/widgets/map_search_bar.dart';
@@ -457,9 +458,14 @@ class _MapScreenState extends State<MapScreen>
                   children: [
                     _topOverlays(l10n),
                     const Spacer(),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _recenterButton(l10n),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(child: MapCredit(style: mapStyle)),
+                        const SizedBox(width: AppSpacing.sm),
+                        _recenterButton(l10n),
+                      ],
                     ),
                     ..._routeCards(l10n),
                     // Sólo con un viaje armado: qué línea tomar y cuánto

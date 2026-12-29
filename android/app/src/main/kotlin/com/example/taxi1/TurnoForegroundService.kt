@@ -10,7 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 
@@ -37,6 +39,7 @@ class TurnoForegroundService : Service() {
         val titulo = intent?.getStringExtra(TITULO)
         val texto = intent?.getStringExtra(TEXTO)
         if (titulo == null || texto == null) {
+            responder(false)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -50,10 +53,13 @@ class TurnoForegroundService : Service() {
             activo = true
             tituloActual = titulo
             tomarWakeLock()
+            responder(true)
         } catch (e: Exception) {
             // Sin permiso de ubicación, o Android no lo dejó pasar a primer
-            // plano: el turno sigue sólo mientras la app esté a la vista.
+            // plano: el turno sigue sólo mientras la app esté a la vista. Dart
+            // lo vuelve a intentar cuando el chofer regresa a la app.
             Log.e(TAG, "No se pudo pasar a primer plano", e)
+            responder(false)
             stopSelf()
         }
         // Si Android mata el proceso, revivir sólo el servicio no sirve: quien
@@ -88,27 +94,59 @@ class TurnoForegroundService : Service() {
         private const val AVISO_ID = 7310
         private const val TITULO = "titulo"
         private const val TEXTO = "texto"
+        private const val ESPERA_MS = 5_000L
 
         /** Si hay un turno transmitiendo. Sólo se toca desde el hilo principal. */
         var activo = false
             private set
         private var tituloActual: String? = null
 
+        /** Quién espera saber si el servicio quedó encendido. */
+        private var alIniciar: ((Boolean) -> Unit)? = null
+
+        private fun responder(encendido: Boolean) {
+            val espera = alIniciar ?: return
+            alIniciar = null
+            espera(encendido)
+        }
+
         /**
          * Enciende el servicio. Hay que llamarlo con la app a la vista.
+         *
+         * Contesta por [alTerminar] cuando de verdad pasó a primer plano, o no:
+         * que Android acepte el pedido no lo asegura, porque eso ocurre después
+         * y falla si el chofer justo bloqueó el teléfono.
          *
          * Con `startService` y no `startForegroundService`: este último cierra
          * la app a la fuerza si el paso a primer plano falla.
          */
-        fun iniciar(contexto: Context, titulo: String, texto: String): Boolean = try {
-            contexto.startService(
-                Intent(contexto, TurnoForegroundService::class.java)
-                    .putExtra(TITULO, titulo)
-                    .putExtra(TEXTO, texto)
-            ) != null
-        } catch (e: Exception) {
-            Log.e(TAG, "No se pudo iniciar el servicio", e)
-            false
+        fun iniciar(
+            contexto: Context,
+            titulo: String,
+            texto: String,
+            alTerminar: (Boolean) -> Unit,
+        ) {
+            responder(false) // A uno anterior que siga esperando.
+            alIniciar = alTerminar
+            val aceptado = try {
+                contexto.startService(
+                    Intent(contexto, TurnoForegroundService::class.java)
+                        .putExtra(TITULO, titulo)
+                        .putExtra(TEXTO, texto)
+                ) != null
+            } catch (e: Exception) {
+                Log.e(TAG, "No se pudo iniciar el servicio", e)
+                false
+            }
+            if (!aceptado) {
+                responder(false)
+                return
+            }
+            // Por si Android nunca lo llega a crear: Dart no puede quedar
+            // esperando con el turno a medio iniciar.
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (alIniciar === alTerminar) responder(activo)
+            }, ESPERA_MS)
         }
 
         /** Cambia el texto de la notificación, p. ej. al perder el GPS. */

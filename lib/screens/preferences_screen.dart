@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:taxi1/config/app_version.dart';
 import 'package:taxi1/l10n/app_localizations.dart';
@@ -194,7 +194,7 @@ class _PreferencesScreenState extends State<PreferencesScreen>
               Text(
                 profile?.displayName ?? l10n.roleGuest,
                 style: theme.textTheme.titleSmall,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               // Para el invitado el nombre *es* el rol, así que repetirlo

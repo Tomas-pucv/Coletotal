@@ -10,13 +10,13 @@ abstract final class AppVersion {
   static String _name = '0.0.0';
   static int _code = 0;
 
-  /// Nombre de versión (`0.4.3` en `version: 0.4.3+4`).
+  /// Nombre de versión (`0.4.5` en `version: 0.4.5+6`).
   static String get name => _name;
 
-  /// Número de compilación (`4` en `version: 0.4.3+4`).
+  /// Número de compilación (`6` en `version: 0.4.5+6`).
   static int get code => _code;
 
-  /// Texto para mostrar: `0.4.3 (4)`.
+  /// Texto para mostrar: `0.4.5 (6)`.
   static String get label => '$_name ($_code)';
 
   /// Se llama una vez desde `main()`, antes de `runApp`.

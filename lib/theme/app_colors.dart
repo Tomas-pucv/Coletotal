@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Negro de marca: la carrocería del colectivo chileno.
 const Color kColeTotalInk = Color(0xFF1C1B1A);

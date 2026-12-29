@@ -54,7 +54,10 @@ class MainActivity : FlutterActivity() {
         }
         val canal = SegundoPlanoCanal(app).also { it.actividad = this }
         segundoPlano = canal
-        MethodChannel(mensajero, "cl.coletotal/segundo_plano").setMethodCallHandler(canal)
+        MethodChannel(mensajero, SegundoPlanoCanal.NOMBRE).setMethodCallHandler(canal)
+        if (!flutterEngine.plugins.has(GpsSinPantalla::class.java)) {
+            flutterEngine.plugins.add(GpsSinPantalla(flutterEngine))
+        }
     }
 
     /** "Atrás" en la pantalla principal: en turno la app se va al fondo, como

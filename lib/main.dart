@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show MapLibreMap;
 
 import 'package:taxi1/config/app_version.dart';
@@ -124,9 +123,7 @@ class _ColeTotalAppState extends State<ColeTotalApp> {
       themeMode: _prefs.themeMode,
       localizationsDelegates: const [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
 
       // Usa la lista de locales generada por AppLocalizations como única
@@ -140,10 +137,7 @@ class _ColeTotalAppState extends State<ColeTotalApp> {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(
-            textScaler: AppTextScaler(
-              mq.textScaler,
-              _prefs.fontSizeMultiplier,
-            ),
+            textScaler: AppTextScaler(mq.textScaler, _prefs.fontSizeMultiplier),
           ),
           child: child ?? const SizedBox.shrink(),
         );

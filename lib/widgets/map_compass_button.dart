@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brújula del mapa: aparece sólo con el mapa girado, como en Google Maps, y
 /// su aguja gira con el mapa apuntando al norte. Al tocarla, el mapa vuelve al

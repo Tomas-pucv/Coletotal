@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
@@ -68,12 +68,8 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar código de garita'),
-        content: Text(
-          'Se eliminará el código «${codigo.codigo}». Los usuarios que ya se '
-          'registraron seguirán con su cuenta activa, pero nadie más podrá '
-          'inscribirse con este código.',
-        ),
+        title: Text(l10n.codeDeleteTitle),
+        content: Text(l10n.codeDeleteBody(codigo.codigo)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -89,7 +85,7 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
     if (confirmar != true) return;
     try {
       await _garita.deleteCodigoAcceso(codigo.codigo);
-      _toast('Código eliminado.');
+      _toast(l10n.codeDeleted);
     } catch (_) {
       _toast(l10n.errAuthUnknown);
     }
@@ -109,7 +105,7 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
       _toast(
         outcome == WriteOutcome.queuedOffline
             ? l10n.savedOffline
-            : 'Código ${creado.codigo} guardado.',
+            : l10n.codeSaved(creado.codigo),
       );
     } catch (_) {
       _toast(l10n.errAuthUnknown);
@@ -122,18 +118,18 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
     final codigos = _garita.codigos;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Códigos de garita')),
+      appBar: AppBar(title: Text(l10n.codesTitle)),
       floatingActionButton: _auth.isAdmin
           ? FloatingActionButton.extended(
               onPressed: _crearCodigo,
               icon: const Icon(Icons.add_moderator_outlined),
-              label: const Text('Nuevo código'),
+              label: Text(l10n.codeNew),
             )
           : null,
       body: !_auth.isAdmin
           ? StatusMessageView(
               icon: Icons.lock_outline,
-              title: 'Códigos de garita',
+              title: l10n.codesTitle,
               message: l10n.adminOnly,
             )
           : Center(
@@ -142,12 +138,10 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
                   maxWidth: Breakpoints.maxContentWidth,
                 ),
                 child: codigos.isEmpty
-                    ? const StatusMessageView(
+                    ? StatusMessageView(
                         icon: Icons.vpn_key_outlined,
-                        title: 'Sin códigos de acceso',
-                        message:
-                            'Crea un código de conductor o de administrador '
-                            'para inscribir usuarios en tu garita.',
+                        title: l10n.codesEmptyTitle,
+                        message: l10n.codesEmptyBody,
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(
@@ -157,12 +151,9 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
                           96,
                         ),
                         children: [
-                          const InlineNotice(
+                          InlineNotice(
                             icon: Icons.info_outline,
-                            message:
-                                'Comparte el código de Conductor sólo con los '
-                                'conductores de tu línea. Si un código se '
-                                'filtra, apágalo aquí y crea uno nuevo.',
+                            message: l10n.codesNotice,
                             tone: StatusTone.neutral,
                           ),
                           const SizedBox(height: AppSpacing.lg),
@@ -174,7 +165,7 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
                                 Clipboard.setData(
                                   ClipboardData(text: c.codigo),
                                 );
-                                _toast('Código ${c.codigo} copiado.');
+                                _toast(l10n.codeCopied(c.codigo));
                               },
                               onDelete: () => _eliminar(c),
                             ),
@@ -206,7 +197,8 @@ class _CodigoTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final esAdmin = codigo.rol == UserRole.administrador;
-    final rolTexto = esAdmin ? 'Administrador' : 'Conductor';
+    final l10n = AppLocalizations.of(context)!;
+    final rolTexto = esAdmin ? l10n.roleAdmin : l10n.roleColectivero;
 
     return Card(
       child: Padding(
@@ -225,7 +217,9 @@ class _CodigoTile extends StatelessWidget {
                         : scheme.onSecondaryContainer)
                   : scheme.onSurfaceVariant,
               child: Icon(
-                esAdmin ? Icons.admin_panel_settings_outlined : Icons.local_taxi,
+                esAdmin
+                    ? Icons.admin_panel_settings_outlined
+                    : Icons.local_taxi,
                 size: 20,
               ),
             ),
@@ -244,8 +238,8 @@ class _CodigoTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     codigo.activo
-                        ? 'Rol: $rolTexto · Activo'
-                        : 'Rol: $rolTexto · Desactivado',
+                        ? l10n.codeRoleOn(rolTexto)
+                        : l10n.codeRoleOff(rolTexto),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -255,12 +249,12 @@ class _CodigoTile extends StatelessWidget {
             ),
             IconButton(
               icon: const Icon(Icons.copy_outlined, size: 20),
-              tooltip: 'Copiar código',
+              tooltip: l10n.codeCopy,
               onPressed: onCopy,
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
-              tooltip: 'Eliminar código',
+              tooltip: l10n.codeDelete,
               onPressed: onDelete,
             ),
             Switch(value: codigo.activo, onChanged: onToggle),
@@ -309,7 +303,7 @@ class _NuevoCodigoDialogState extends State<_NuevoCodigoDialog> {
     final l10n = AppLocalizations.of(context)!;
 
     return AlertDialog(
-      title: const Text('Nuevo código de garita'),
+      title: Text(l10n.codeNewTitle),
       content: Form(
         key: _formKey,
         child: Column(
@@ -320,16 +314,16 @@ class _NuevoCodigoDialogState extends State<_NuevoCodigoDialog> {
               selected: {_rol},
               onSelectionChanged: (s) => setState(() => _rol = s.first),
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: UserRole.colectivero,
-                  icon: Icon(Icons.local_taxi, size: 18),
-                  label: Text('Conductor'),
+                  icon: const Icon(Icons.local_taxi, size: 18),
+                  label: Text(l10n.roleColectivero),
                 ),
                 ButtonSegment(
                   value: UserRole.administrador,
-                  icon: Icon(Icons.apartment, size: 18),
-                  label: Text('Administrador'),
+                  icon: const Icon(Icons.apartment, size: 18),
+                  label: Text(l10n.roleAdmin),
                 ),
               ],
             ),
@@ -343,22 +337,22 @@ class _NuevoCodigoDialogState extends State<_NuevoCodigoDialog> {
                 LengthLimitingTextInputFormatter(32),
               ],
               decoration: InputDecoration(
-                labelText: 'Código',
-                hintText: 'Ej: CONDUCTORSERRANOS',
+                labelText: l10n.codeLabel,
+                hintText: l10n.codeHint,
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.casino_outlined),
-                  tooltip: 'Generar código aleatorio',
+                  tooltip: l10n.codeRandom,
                   onPressed: _generarAleatorio,
                 ),
               ),
               validator: (v) {
                 final limpio = (v ?? '').trim().toUpperCase();
                 if (limpio.length < 4) {
-                  return 'Mínimo 4 caracteres.';
+                  return l10n.codeTooShort;
                 }
                 if (limpio.contains('CHOFER') ||
                     limpio.contains('COLECTIVERO')) {
-                  return 'Usa CONDUCTOR en lugar de CHOFER o COLECTIVERO.';
+                  return l10n.codeUseConductor;
                 }
                 return null;
               },

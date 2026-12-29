@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/navigation/app_destination.dart';
@@ -130,9 +130,8 @@ class _GaritaHubScreenState extends State<GaritaHubScreen> {
                         ),
                         _tile(
                           icon: Icons.vpn_key_outlined,
-                          title: 'Códigos de garita',
-                          subtitle:
-                              'Crea, activa o desactiva códigos para inscribir conductores y administradores',
+                          title: l10n.codesTitle,
+                          subtitle: l10n.codesDesc,
                           onTap: () => _push(const CodigosAdminScreen()),
                         ),
                         _tile(

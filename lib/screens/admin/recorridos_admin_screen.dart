@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:taxi1/config/map_config.dart';
@@ -480,11 +480,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
     final id = '${DateTime.now().microsecondsSinceEpoch}';
     setState(() {
       _pasos[sentido]!.add(
-        PasoCartola(
-          id: id,
-          nombre: calleLimpia,
-          coordenadaManual: coordenada,
-        ),
+        PasoCartola(id: id, nombre: calleLimpia, coordenadaManual: coordenada),
       );
       _calles[sentido] = [for (final p in _pasos[sentido]!) p.nombre];
     });
@@ -500,9 +496,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
       }
     }
     if (agregado != null && !agregado.resuelto) {
-      _toast(
-        'Calle "$calleLimpia" sin coincidencia exacta en Quilpué; se omitió del trazado automático.',
-      );
+      _toast(AppLocalizations.of(context)!.routeStreetNotFound(calleLimpia));
     }
   }
 
@@ -543,7 +537,9 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
         .where((p) => idsNuevos.contains(p.id) && p.resuelto)
         .length;
     _toast(
-      '${separadas.length} calles agregadas ($resueltas trazadas en el mapa)',
+      AppLocalizations.of(
+        context,
+      )!.routeStreetsAdded(separadas.length, resueltas),
     );
   }
 
@@ -555,24 +551,21 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.content_paste_go),
-        title: Text('Pegar Trazado Cartola (${sentidoLabel(sentido, l10n)})'),
+        title: Text(l10n.routePasteTitle(sentidoLabel(sentido, l10n))),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Pega la lista de calles de la cartola oficial MTT (separadas por ";" o saltos de línea):',
-              style: TextStyle(fontSize: 13),
-            ),
+            Text(l10n.routePasteBody),
             const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: textCtrl,
               maxLines: 6,
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                hintText: 'SERRANO; COVADONGA; SAN MARTIN; BAQUEDANO; ...',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: l10n.routePasteHint,
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -585,7 +578,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
           FilledButton.icon(
             icon: const Icon(Icons.map_outlined),
             onPressed: () => Navigator.pop(context, true),
-            label: const Text('Procesar y Trazar'),
+            label: Text(l10n.routePasteAction),
           ),
         ],
       ),
@@ -900,10 +893,12 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                           child: TextFormField(
                             controller: _linea,
                             textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'Línea',
-                              hintText: 'Ej: Línea 10',
-                              prefixIcon: Icon(Icons.directions_bus_outlined),
+                            decoration: InputDecoration(
+                              labelText: l10n.routeLineLabel,
+                              hintText: l10n.routeLineHint,
+                              prefixIcon: const Icon(
+                                Icons.directions_bus_outlined,
+                              ),
                             ),
                           ),
                         ),
@@ -913,10 +908,10 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                           child: TextFormField(
                             controller: _codigoVariante,
                             textCapitalization: TextCapitalization.characters,
-                            decoration: const InputDecoration(
-                              labelText: 'Variante',
-                              hintText: 'Ej: T, V-1',
-                              prefixIcon: Icon(Icons.tag),
+                            decoration: InputDecoration(
+                              labelText: l10n.routeVariantLabel,
+                              hintText: l10n.routeVariantHint,
+                              prefixIcon: const Icon(Icons.tag),
                             ),
                           ),
                         ),
@@ -927,10 +922,10 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                       controller: _nombreVariante,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 80,
-                      decoration: const InputDecoration(
-                        labelText: 'Nombre de la Variante / Trazado',
-                        hintText: 'Ej: Belloto 2000 - Las Rosas, Troncos Viejos...',
-                        prefixIcon: Icon(Icons.alt_route),
+                      decoration: InputDecoration(
+                        labelText: l10n.routeVariantName,
+                        hintText: l10n.routeVariantNameHint,
+                        prefixIcon: const Icon(Icons.alt_route),
                       ),
                     ),
                     TextFormField(
@@ -942,7 +937,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                       },
                       decoration: InputDecoration(
                         labelText: l10n.routeName,
-                        hintText: 'Ej: Línea 10 [T] Belloto 2000',
+                        hintText: l10n.routeNameHint,
                         prefixIcon: const Icon(Icons.timeline_outlined),
                       ),
                       validator: (v) {
@@ -993,7 +988,9 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                          color: theme.colorScheme.outlineVariant.withValues(
+                            alpha: 0.5,
+                          ),
                         ),
                       ),
                       child: Padding(
@@ -1010,7 +1007,10 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                                 ),
                                 const SizedBox(width: AppSpacing.xs),
                                 Text(
-                                  'Calles ${sentidoLabel(_sentido, l10n)} (${_calles[_sentido]?.length ?? 0})',
+                                  l10n.routeStreetsCount(
+                                    sentidoLabel(_sentido, l10n),
+                                    _calles[_sentido]?.length ?? 0,
+                                  ),
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -1019,7 +1019,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                                 IconButton.filledTonal(
                                   icon: const Icon(Icons.paste, size: 16),
                                   visualDensity: VisualDensity.compact,
-                                  tooltip: 'Pegar Cartola Completa',
+                                  tooltip: l10n.routePasteTooltip,
                                   onPressed: _mostrarDialogoPegarCartola,
                                 ),
                               ],
@@ -1041,87 +1041,113 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                                 );
                               },
                               onSelected: (opt) {
-                                _agregarCalle(opt.name, coordenada: opt.location);
+                                _agregarCalle(
+                                  opt.name,
+                                  coordenada: opt.location,
+                                );
                                 _autocompleteController?.clear();
                               },
-                              fieldViewBuilder: (ctx, controller, focusNode, onDone) {
-                                _autocompleteController = controller;
-                                return TextField(
-                                  controller: controller,
-                                  focusNode: focusNode,
-                                  textCapitalization: TextCapitalization.characters,
-                                  decoration: InputDecoration(
-                                    hintText: 'Agregar calle o pegar trazado (;)',
-                                    isDense: true,
-                                    prefixIcon: const Icon(Icons.add_road, size: 18),
-                                    suffixIcon: IconButton(
-                                      icon: const Icon(Icons.add_circle, size: 20),
-                                      onPressed: () {
-                                        final txt = controller.text.trim();
+                              fieldViewBuilder:
+                                  (ctx, controller, focusNode, onDone) {
+                                    _autocompleteController = controller;
+                                    return TextField(
+                                      controller: controller,
+                                      focusNode: focusNode,
+                                      textCapitalization:
+                                          TextCapitalization.characters,
+                                      decoration: InputDecoration(
+                                        hintText: l10n.routeStreetHint,
+                                        isDense: true,
+                                        prefixIcon: const Icon(
+                                          Icons.add_road,
+                                          size: 18,
+                                        ),
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(
+                                            Icons.add_circle,
+                                            size: 20,
+                                          ),
+                                          onPressed: () {
+                                            final txt = controller.text.trim();
+                                            if (txt.contains(';')) {
+                                              _procesarTextoCartola(txt);
+                                              controller.clear();
+                                            } else if (txt.isNotEmpty) {
+                                              _agregarCalle(txt);
+                                              controller.clear();
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                      onSubmitted: (txt) {
                                         if (txt.contains(';')) {
                                           _procesarTextoCartola(txt);
                                           controller.clear();
-                                        } else if (txt.isNotEmpty) {
-                                          _agregarCalle(txt);
+                                        } else if (txt.trim().isNotEmpty) {
+                                          _agregarCalle(txt.trim());
                                           controller.clear();
                                         }
                                       },
-                                    ),
-                                  ),
-                                  onSubmitted: (txt) {
-                                    if (txt.contains(';')) {
-                                      _procesarTextoCartola(txt);
-                                      controller.clear();
-                                    } else if (txt.trim().isNotEmpty) {
-                                      _agregarCalle(txt.trim());
-                                      controller.clear();
-                                    }
+                                    );
                                   },
-                                );
-                              },
                             ),
                             if ((_pasos[_sentido] ?? const []).isNotEmpty) ...[
                               const SizedBox(height: AppSpacing.xs),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxHeight: 110),
+                                constraints: const BoxConstraints(
+                                  maxHeight: 110,
+                                ),
                                 child: SingleChildScrollView(
                                   child: Wrap(
                                     spacing: 4,
                                     runSpacing: 4,
                                     children: [
-                                      for (var i = 0; i < _pasos[_sentido]!.length; i++)
+                                      for (
+                                        var i = 0;
+                                        i < _pasos[_sentido]!.length;
+                                        i++
+                                      )
                                         Builder(
                                           builder: (context) {
                                             final paso = _pasos[_sentido]![i];
                                             return Chip(
-                                              visualDensity: VisualDensity.compact,
+                                              visualDensity:
+                                                  VisualDensity.compact,
                                               backgroundColor: paso.resuelto
                                                   ? null
-                                                  : theme.colorScheme.errorContainer
-                                                      .withValues(alpha: 0.6),
+                                                  : theme
+                                                        .colorScheme
+                                                        .errorContainer
+                                                        .withValues(alpha: 0.6),
                                               avatar: paso.resuelto
                                                   ? CircleAvatar(
                                                       radius: 10,
                                                       backgroundColor: color,
                                                       child: Text(
                                                         '${i + 1}',
-                                                        style: const TextStyle(
-                                                          color: Colors.white,
+                                                        style: TextStyle(
+                                                          color: _colores.texto,
                                                           fontSize: 10,
                                                         ),
                                                       ),
                                                     )
                                                   : Icon(
-                                                      Icons.warning_amber_rounded,
+                                                      Icons
+                                                          .warning_amber_rounded,
                                                       size: 14,
-                                                      color: theme.colorScheme.error,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .error,
                                                     ),
                                               label: Text(
                                                 paso.nombre,
-                                                style: const TextStyle(fontSize: 11),
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                ),
                                               ),
                                               onDeleted: () => _quitarCalle(i),
-                                              deleteIconColor: theme.colorScheme.error,
+                                              deleteIconColor:
+                                                  theme.colorScheme.error,
                                             );
                                           },
                                         ),
@@ -1246,7 +1272,7 @@ class _RecorridoEditorScreenState extends State<RecorridoEditorScreen> {
                       glyph: i == 0
                           ? Icons.play_arrow
                           : (i == puntos.length - 1 ? Icons.flag : null),
-                      glyphColor: Colors.white,
+                      glyphColor: _colores.texto,
                       glyphSize: 16,
                       tapTarget: AppSpacing.minTapTarget,
                     ),
@@ -1276,10 +1302,8 @@ class _ColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    LineColors tono(int color) => LineColors.para(
-      color,
-      oscuro: scheme.brightness == Brightness.dark,
-    );
+    LineColors tono(int color) =>
+        LineColors.para(color, oscuro: scheme.brightness == Brightness.dark);
 
     return Wrap(
       spacing: AppSpacing.sm,

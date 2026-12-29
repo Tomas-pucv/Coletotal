@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -141,6 +140,15 @@ void main() {
       expect(auth.isSignedIn, isTrue);
     });
 
+    test('lo que pidió otro chofer en el mismo teléfono no cuenta', () async {
+      await auth.agregarCorreo(correo: 'juan@correo.cl', clave: 'secreta');
+      firebase.usuario
+        ..uid = 'otro'
+        ..correo = 'ana@correo.cl';
+      expect(await auth.cerrarSiCambioElCorreo(), isNull);
+      expect(auth.isSignedIn, isTrue);
+    });
+
     test(
       'ya confirmado, cierra la sesión y dice con qué correo volver',
       () async {
@@ -161,9 +169,7 @@ void main() {
       theme: buildAppTheme(brightness: Brightness.light),
       localizationsDelegates: const [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: pantalla,
@@ -285,6 +291,9 @@ class _Usuario extends Fake implements User {
 
   final _Auth _auth;
   String correo = patenteToEmail('BBCC12');
+
+  @override
+  String uid = 'yo';
 
   @override
   String? get email => correo;

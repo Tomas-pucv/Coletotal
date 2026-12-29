@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
@@ -345,8 +345,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // No se bloquea con `comprobando`: el registro vuelve a validar el
         // código contra Firestore antes de tocar Auth, así que como mucho se
         // recibe el mismo error un segundo más tarde.
-        if (_codigoState == _CodigoState.invalido)
+        if (_codigoState == _CodigoState.invalido) {
           return l10n.authCodigoInvalid;
+        }
         return null;
       },
     );

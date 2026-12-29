@@ -25,7 +25,10 @@ import java.util.concurrent.Executors
  */
 internal object MotorValhalla {
     private val principal = Handler(Looper.getMainLooper())
-    private var hilo: ExecutorService? = null
+
+    /** Uno solo mientras viva el proceso. Con uno nuevo cada vez que se abría la
+     *  app, el anterior podía estar cerrando el motor que éste ya usaba. */
+    private val hilo: ExecutorService by lazy { Executors.newSingleThreadExecutor() }
 
     // Sólo se tocan desde [hilo].
     private var valhalla: Valhalla? = null
@@ -33,8 +36,7 @@ internal object MotorValhalla {
 
     fun ruta(contexto: Context, teselas: String, consulta: String, result: MethodChannel.Result) {
         val app = contexto.applicationContext
-        val ejecutor = hilo ?: Executors.newSingleThreadExecutor().also { hilo = it }
-        ejecutor.execute {
+        hilo.execute {
             try {
                 val respuesta = motor(app, teselas).routeRaw(consulta)
                 principal.post { result.success(respuesta) }
@@ -48,16 +50,14 @@ internal object MotorValhalla {
         }
     }
 
-    /** Libera el motor al cerrarse la app de verdad. */
+    /** Libera la memoria del motor al cerrarse la app de verdad, después de las
+     *  rutas que falten. Si la app se vuelve a abrir, la próxima lo rehace. */
     fun cerrar() {
-        val ejecutor = hilo ?: return
-        hilo = null
-        ejecutor.execute {
+        hilo.execute {
             valhalla?.close()
             valhalla = null
             teselasAbiertas = null
         }
-        ejecutor.shutdown()
     }
 
     /** Un solo motor, que se rehace sólo si cambian los datos de ruteo. */

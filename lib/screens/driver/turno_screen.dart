@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -30,6 +30,7 @@ import 'package:taxi1/utils/tile_coords.dart';
 import 'package:taxi1/widgets/app_map.dart';
 import 'package:taxi1/widgets/colectivo_marker.dart';
 import 'package:taxi1/widgets/insignia_linea.dart';
+import 'package:taxi1/widgets/map_attribution.dart';
 import 'package:taxi1/widgets/map_overlay_card.dart';
 import 'package:taxi1/widgets/map_style_sheet.dart';
 import 'package:taxi1/widgets/recorrido_lines.dart';
@@ -439,6 +440,15 @@ class _TurnoScreenState extends State<TurnoScreen> {
                                       ),
                                       const SizedBox(height: AppSpacing.md),
                                     ],
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: MapCredit(
+                                        style: MapStyle.fromPref(
+                                          _prefs.mapType,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
                                     ..._tarjetaLinea(l10n),
                                     KeyedSubtree(
                                       key: _panelKey,
@@ -483,7 +493,6 @@ class _TurnoScreenState extends State<TurnoScreen> {
               IconButton(
                 icon: const Icon(Icons.menu),
                 tooltip: l10n.openMenu,
-                visualDensity: VisualDensity.compact,
                 onPressed: _nav.openDrawer,
               ),
               Expanded(
@@ -1127,6 +1136,7 @@ class _MapaTurno extends StatelessWidget {
           initialCenter: position ?? kQuilpueCenter,
           initialZoom: position == null ? kInitialZoom : kStreetZoom,
           style: style,
+          attributionAlignment: null,
           onUserGesture: onUserGesture,
           navigation: MapNavigation(
             fix: position == null

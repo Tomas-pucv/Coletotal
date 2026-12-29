@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:taxi1/l10n/app_localizations.dart';
@@ -62,6 +62,7 @@ class ConductorSlotSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,27 +71,14 @@ class ConductorSlotSelector extends StatelessWidget {
           selected: {value},
           onSelectionChanged: (s) => onChanged(s.first),
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: 1,
-              icon: Icon(Icons.looks_one_outlined, size: 18),
-              label: Text('Conductor 1'),
-            ),
-            ButtonSegment(
-              value: 2,
-              icon: Icon(Icons.looks_two_outlined, size: 18),
-              label: Text('Conductor 2'),
-            ),
-            ButtonSegment(
-              value: 3,
-              icon: Icon(Icons.looks_3_outlined, size: 18),
-              label: Text('Conductor 3'),
-            ),
+          segments: [
+            for (var n = 1; n <= 3; n++)
+              ButtonSegment(value: n, label: Text(l10n.authSlot(n))),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Si varios conductores usan el mismo auto, cada uno elige su cupo (Conductor 1, 2 o 3) con su propia clave.',
+          l10n.authSlotHelp,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

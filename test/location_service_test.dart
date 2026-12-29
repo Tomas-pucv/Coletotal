@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -66,8 +67,10 @@ void main() {
   late _FakeGeolocator fake;
   final service = LocationService.instance;
 
-  /// Lo que se le pidió al servicio en primer plano del turno.
+  /// Lo que se le pidió al servicio en primer plano del turno, y si Android lo
+  /// deja encender.
   final servicio = <String>[];
+  var seEnciende = true;
   const canal = MethodChannel('cl.coletotal/segundo_plano');
   final mensajero =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -82,9 +85,10 @@ void main() {
     fake = _FakeGeolocator();
     GeolocatorPlatform.instance = fake;
     servicio.clear();
+    seEnciende = true;
     mensajero.setMockMethodCallHandler(canal, (call) async {
       servicio.add(call.method);
-      return call.method == 'iniciarServicio' ? true : null;
+      return call.method == 'iniciarServicio' ? seEnciende : null;
     });
     await PreferencesService.instance.setLocationTracking(true);
   });
@@ -121,6 +125,60 @@ void main() {
       expect(fake.streamSettings, isEmpty);
     },
   );
+
+  test('si la pantalla se cierra en turno, el GPS se reabre apenas vuelve a '
+      'estar disponible', () async {
+    // geolocator corta las posiciones al quedarse sin pantalla; el lado nativo
+    // lo repone y avisa. Fuera de turno no hay nada que reabrir.
+    Future<void> avisar() async {
+      await mensajero.handlePlatformMessage(
+        canal.name,
+        canal.codec.encodeMethodCall(const MethodCall('gpsRepuesto')),
+        (_) {},
+      );
+      await pumpEventQueue();
+    }
+
+    fake.permission = LocationPermission.whileInUse;
+    await service.start();
+    await avisar();
+    expect(fake.streamSettings, hasLength(1));
+
+    await service.setDriverMode(true);
+    expect(fake.streamSettings, hasLength(2));
+    final anterior = fake.controller!;
+    await avisar();
+    expect(fake.streamSettings, hasLength(3));
+    expect(anterior.hasListener, isFalse);
+    // El servicio sigue: desde el fondo Android no dejaría volver a encenderlo.
+    expect(servicio.where((m) => m == 'iniciarServicio'), hasLength(1));
+    expect(servicio, isNot(contains('detenerServicio')));
+
+    final llegada = service.positions.first;
+    fake.controller!.add(_pos(-33.05, -71.44));
+    expect((await llegada).latitude, -33.05);
+  });
+
+  test('si Android no dejó encender el servicio, se reintenta al volver a la '
+      'app', () async {
+    fake.permission = LocationPermission.whileInUse;
+    seEnciende = false;
+    await service.start();
+    await service.setDriverMode(true);
+    expect(servicio, ['iniciarServicio']);
+
+    seEnciende = true;
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await pumpEventQueue();
+    expect(servicio, ['iniciarServicio', 'iniciarServicio']);
+    // El GPS ya andaba: no hace falta reabrirlo.
+    expect(fake.streamSettings, hasLength(2));
+
+    // Encendido, no se vuelve a pedir.
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await pumpEventQueue();
+    expect(servicio, hasLength(2));
+  });
 
   test('el turno reabre el GPS con sus ajustes y enciende su servicio en '
       'primer plano', () async {

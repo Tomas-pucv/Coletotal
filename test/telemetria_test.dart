@@ -113,9 +113,14 @@ void main() {
         colectivo,
         completo: false,
       );
-      expect(posicion.keys, unorderedEquals(['latitud', 'longitud', 'ts']));
+      expect(
+        posicion.keys,
+        unorderedEquals(['latitud', 'longitud', 'conectado', 'ts']),
+      );
+      // El servidor puede marcarlo desconectado tarde, con la conexión nueva ya
+      // transmitiendo: cualquier envío lo corrige.
+      expect(posicion['conectado'], isTrue);
 
-      // Tras un corte el servidor lo dejó desconectado: el entero lo corrige.
       final entero = FirebaseTelemetriaService.cuerpo(
         colectivo,
         completo: true,

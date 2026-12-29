@@ -344,7 +344,7 @@ class AuthService extends ChangeNotifier {
       switch (await _refreshProfile(user.uid)) {
         case ProfileResult.ok:
           _watchProfile(user.uid);
-          await _guardarCorreoPendiente(null);
+          await _olvidarCorreoPendiente();
         case ProfileResult.disabled:
           // `_refreshProfile` ya cerró la sesión. Antes esto le llegaba al
           // chofer como "patente o contraseña incorrecta".
@@ -534,7 +534,12 @@ class AuthService extends ChangeNotifier {
     );
     await _auth.setLanguageCode('es');
     await user.verifyBeforeUpdateEmail(correo.trim());
-    await _guardarCorreoPendiente(correo.trim());
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_keyCorreoPendiente, [user.uid, correo.trim()]);
+    } catch (_) {
+      // Sólo sirve para adelantarse al cierre de la sesión.
+    }
   });
 
   /// Si el chofer ya abrió el enlace de [agregarCorreo], cierra la sesión y
@@ -547,9 +552,12 @@ class AuthService extends ChangeNotifier {
     String? pendiente;
     try {
       final prefs = await SharedPreferences.getInstance();
-      pendiente = prefs.getString(_keyCorreoPendiente);
+      final guardado = prefs.getStringList(_keyCorreoPendiente);
       final user = _auth.currentUser;
-      if (pendiente == null || user == null) return null;
+      if (guardado == null || guardado.length != 2 || user == null) return null;
+      // Pudo pedirlo otro chofer que usa el mismo teléfono.
+      if (guardado.first != user.uid) return null;
+      pendiente = guardado.last;
       await user.reload().timeout(const Duration(seconds: 4));
       if (esCorreoDePatente(_auth.currentUser?.email ?? '')) return null;
     } on FirebaseAuthException catch (e) {
@@ -563,22 +571,16 @@ class AuthService extends ChangeNotifier {
     } catch (_) {
       return null;
     }
-    await _guardarCorreoPendiente(null);
+    await _olvidarCorreoPendiente();
     await signOut();
     return pendiente;
   }
 
-  Future<void> _guardarCorreoPendiente(String? correo) async {
+  Future<void> _olvidarCorreoPendiente() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (correo == null) {
-        await prefs.remove(_keyCorreoPendiente);
-      } else {
-        await prefs.setString(_keyCorreoPendiente, correo);
-      }
-    } catch (_) {
-      // Sólo sirve para adelantarse al cierre de la sesión.
-    }
+      await prefs.remove(_keyCorreoPendiente);
+    } catch (_) {}
   }
 
   Future<void> _conErroresDeAuth(Future<void> Function() accion) async {

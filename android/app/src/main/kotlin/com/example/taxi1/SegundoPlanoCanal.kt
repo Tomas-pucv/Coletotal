@@ -54,13 +54,11 @@ internal class SegundoPlanoCanal(contexto: Context) : MethodChannel.MethodCallHa
                 abrirAjustesDeLaApp()
                 result.success(null)
             }
-            "iniciarServicio" -> result.success(
-                TurnoForegroundService.iniciar(
-                    app,
-                    call.argument<String>("titulo").orEmpty(),
-                    call.argument<String>("texto").orEmpty(),
-                )
-            )
+            "iniciarServicio" -> TurnoForegroundService.iniciar(
+                app,
+                call.argument<String>("titulo").orEmpty(),
+                call.argument<String>("texto").orEmpty(),
+            ) { encendido -> result.success(encendido) }
             "actualizarServicio" -> {
                 TurnoForegroundService.actualizar(app, call.argument<String>("texto").orEmpty())
                 result.success(null)
@@ -209,8 +207,9 @@ internal class SegundoPlanoCanal(contexto: Context) : MethodChannel.MethodCallHa
         else -> "CODIGO_$codigo"
     }
 
-    private companion object {
-        const val PEDIR_NOTIFICACIONES = 7301
-        const val PEDIR_BATERIA = 7302
+    companion object {
+        const val NOMBRE = "cl.coletotal/segundo_plano"
+        private const val PEDIR_NOTIFICACIONES = 7301
+        private const val PEDIR_BATERIA = 7302
     }
 }

@@ -140,6 +140,9 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     _started = true;
     _prefs.addListener(_onPrefsChanged);
     WidgetsBinding.instance.addObserver(this);
+    SegundoPlano.alPerderLaPantalla(
+      () => unawaited(_restart(automatico: true)),
+    );
     await _restart();
   }
 
@@ -153,7 +156,21 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
         _issue == LocationIssue.denied ||
         gpsPerdido) {
       unawaited(_restart());
+    } else if (_driverMode && !_servicioEncendido) {
+      // Android no lo dejó encenderse, p. ej. porque el chofer bloqueó el
+      // teléfono justo al iniciar el turno. Con la app a la vista sí deja.
+      _restartChain = _restartChain.then((_) => _encenderServicio());
     }
+  }
+
+  /// Enciende el servicio en primer plano del turno, si falta.
+  Future<void> _encenderServicio() async {
+    if (!_driverMode || _servicioEncendido) return;
+    final l10n = _textos;
+    _servicioEncendido = await SegundoPlano.iniciarServicio(
+      titulo: l10n.turnoNotificationTitle,
+      texto: l10n.turnoNotificationText,
+    );
   }
 
   /// Vuelve a intentar: tras activar el GPS o conceder el permiso desde los
@@ -257,13 +274,7 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     // Antes que el stream, y con el permiso ya concedido: sin él Android no
     // deja correr un servicio de ubicación. No se vuelve a encender en los
     // reintentos, porque desde el fondo Android tampoco deja.
-    if (_driverMode && !_servicioEncendido) {
-      final l10n = _textos;
-      _servicioEncendido = await SegundoPlano.iniciarServicio(
-        titulo: l10n.turnoNotificationTitle,
-        texto: l10n.turnoNotificationText,
-      );
-    }
+    await _encenderServicio();
 
     _sub = Geolocator.getPositionStream(locationSettings: _settings()).listen(
       _accept,

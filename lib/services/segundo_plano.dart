@@ -127,6 +127,15 @@ abstract final class SegundoPlano {
 
   // --- Servicio del turno ----------------------------------------------------
 
+  /// [reabrir] se llama cuando la pantalla se cerró en pleno turno: Android
+  /// cortó el GPS con ella, y hay que volver a pedirlo (`GpsSinPantalla.kt`).
+  static void alPerderLaPantalla(void Function() reabrir) {
+    if (!_android) return;
+    _canal.setMethodCallHandler((llamada) async {
+      if (llamada.method == 'gpsRepuesto') reabrir();
+    });
+  }
+
   /// Enciende el servicio en primer plano del turno. Sólo funciona con la app
   /// a la vista: Android no deja encenderlo desde el fondo.
   static Future<bool> iniciarServicio({

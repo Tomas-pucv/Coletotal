@@ -364,6 +364,156 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gotIt => 'Entendido';
 
   @override
+  String authSlot(int n) {
+    return 'Conductor $n';
+  }
+
+  @override
+  String get authSlotHelp =>
+      'Si varios conductores usan el mismo auto, cada uno entra con su número y su propia contraseña.';
+
+  @override
+  String get codesTitle => 'Códigos de garita';
+
+  @override
+  String get codesDesc =>
+      'Crea, activa o desactiva códigos para inscribir conductores y administradores';
+
+  @override
+  String get codesEmptyTitle => 'Sin códigos de acceso';
+
+  @override
+  String get codesEmptyBody =>
+      'Crea un código de conductor o de administrador para inscribir usuarios en tu garita.';
+
+  @override
+  String get codesNotice =>
+      'Comparte el código de conductor sólo con los conductores de tu línea. Si un código se filtra, apágalo aquí y crea uno nuevo.';
+
+  @override
+  String get codeNew => 'Nuevo código';
+
+  @override
+  String get codeNewTitle => 'Nuevo código de garita';
+
+  @override
+  String get codeLabel => 'Código';
+
+  @override
+  String get codeHint => 'Ej: CONDUCTORSERRANOS';
+
+  @override
+  String get codeRandom => 'Generar código aleatorio';
+
+  @override
+  String get codeTooShort => 'Mínimo 4 caracteres.';
+
+  @override
+  String get codeUseConductor =>
+      'Usa CONDUCTOR en lugar de CHOFER o COLECTIVERO.';
+
+  @override
+  String codeRoleOn(String rol) {
+    return '$rol · Activo';
+  }
+
+  @override
+  String codeRoleOff(String rol) {
+    return '$rol · Desactivado';
+  }
+
+  @override
+  String get codeCopy => 'Copiar código';
+
+  @override
+  String codeCopied(String codigo) {
+    return 'Código $codigo copiado.';
+  }
+
+  @override
+  String codeSaved(String codigo) {
+    return 'Código $codigo guardado.';
+  }
+
+  @override
+  String get codeDelete => 'Eliminar código';
+
+  @override
+  String get codeDeleted => 'Código eliminado.';
+
+  @override
+  String get codeDeleteTitle => 'Eliminar código de garita';
+
+  @override
+  String codeDeleteBody(String codigo) {
+    return 'Se eliminará el código «$codigo». Quienes ya se registraron conservan su cuenta, pero nadie más podrá inscribirse con él.';
+  }
+
+  @override
+  String get routeLineLabel => 'Línea';
+
+  @override
+  String get routeLineHint => 'Ej: Línea 10';
+
+  @override
+  String get routeVariantLabel => 'Variante';
+
+  @override
+  String get routeVariantHint => 'Ej: T, V-1';
+
+  @override
+  String get routeVariantName => 'Nombre de la variante';
+
+  @override
+  String get routeVariantNameHint =>
+      'Ej: Belloto 2000 - Las Rosas, Troncos Viejos...';
+
+  @override
+  String get routeNameHint => 'Ej: Línea 10 [T] Belloto 2000';
+
+  @override
+  String routeStreetsCount(String sentido, int cantidad) {
+    return 'Calles $sentido ($cantidad)';
+  }
+
+  @override
+  String get routeStreetHint => 'Agregar calle o pegar varias (;)';
+
+  @override
+  String routeStreetNotFound(String calle) {
+    return 'No se encontró la calle «$calle» en Quilpué: quedó fuera del trazado automático.';
+  }
+
+  @override
+  String routeStreetsAdded(int total, int trazadas) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total calles agregadas',
+      one: '1 calle agregada',
+    );
+    return '$_temp0 ($trazadas en el mapa)';
+  }
+
+  @override
+  String get routePasteTooltip => 'Pegar la cartola completa';
+
+  @override
+  String routePasteTitle(String sentido) {
+    return 'Pegar cartola ($sentido)';
+  }
+
+  @override
+  String get routePasteBody =>
+      'Pega las calles de la cartola oficial del MTT, separadas por punto y coma o en líneas distintas.';
+
+  @override
+  String get routePasteHint => 'SERRANO; COVADONGA; SAN MARTIN; BAQUEDANO; ...';
+
+  @override
+  String get routePasteAction => 'Trazar';
+
+  @override
   String get recoverTitle => 'Recuperar contraseña';
 
   @override
