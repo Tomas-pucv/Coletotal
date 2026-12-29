@@ -186,13 +186,8 @@ flutter test
 # 3. Ver dispositivos Android conectados / emuladores activos
 flutter devices
 
-# 4A. Lanzar la aplicación en modo normal (usa el GPS real del dispositivo)
+# 4. Lanzar la aplicación (usa el GPS real del dispositivo)
 flutter run
-
-# 4B. Lanzar la aplicación en Modo Demostración (recomendado si se evalúa en
-#     emulador o fuera de Quilpué: fija la posición inicial del pasajero en el
-#     centro de Quilpué y simula vehículos circulando en vivo sobre las líneas)
-flutter run --dart-define=DEMO_MODE=true
 ```
 
 También es posible generar el APK instalable directamente con:
@@ -340,8 +335,7 @@ Verificación: `flutter analyze` y `flutter test` (283 pruebas, sin red ni
 Firebase). Entre ellas hay pruebas de contrato que leen `firestore.rules` y
 `database.rules.json` y fallan si el cliente escribe un campo que las reglas
 rechazarían, además de pruebas de estrés para el resolvedor de cartolas MTT y el
-optimizador híbrido de rutas. Para levantar la app con la simulación local de
-flota activada en modo demostración, usar `--dart-define=DEMO_MODE=true`.
+optimizador híbrido de rutas.
 
 ## Publicar una versión
 

@@ -68,7 +68,6 @@ class FirebaseTelemetriaService {
   Timer? _retryTimer;
   DateTime _lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
   List<ColectivoActivo> _raw = const [];
-  List<ColectivoActivo> _simulados = const [];
   final RumbosDeFlota _rumbos = RumbosDeFlota();
   bool _readFailed = false;
   bool _readLoaded = false;
@@ -142,19 +141,10 @@ class FirebaseTelemetriaService {
     DateTime ahora,
   ) => raw.where((c) => !c.isStale(ahora)).toList(growable: false);
 
-  /// Actualiza los colectivos simulados en movimiento para demostración en el
-  /// mapa.
-  void setSimulados(List<ColectivoActivo> simulados) {
-    _simulados = List.unmodifiable(simulados);
-    if (simulados.isNotEmpty) _readLoaded = true;
-    _emit();
-  }
-
   /// Fija la flota sin tocar la red. Sólo para tests.
   @visibleForTesting
   void debugSetColectivos(List<ColectivoActivo> colectivos) {
     _raw = colectivos;
-    _simulados = const [];
     _readLoaded = true;
     _emit();
   }
@@ -173,19 +163,11 @@ class FirebaseTelemetriaService {
 
   void _emit() {
     _lastEmit = DateTime.now();
-    final reales = vigentes(_raw, serverNow());
-    final flota = _simulados.isEmpty
-        ? reales
-        : [
-            ...reales,
-            for (final s in _simulados)
-              if (reales.every((r) => r.uid != s.uid)) s,
-          ];
     _state.value = TelemetriaState(
       // El rumbo de cada unidad sale de comparar su posición con la del aviso
-      // anterior, también el de las simuladas. Si dos posiciones llegan en el
-      // mismo aviso no importa: el rumbo se mide desde la última que contó.
-      colectivos: _rumbos.aplicar(flota),
+      // anterior. Si dos posiciones llegan en el mismo aviso no importa: el
+      // rumbo se mide desde la última que contó.
+      colectivos: _rumbos.aplicar(vigentes(_raw, serverNow())),
       failed: _readFailed,
       loaded: _readLoaded,
     );

@@ -7,7 +7,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show MapLibreMap;
 
 import 'package:taxi1/config/app_version.dart';
-import 'package:taxi1/config/map_config.dart';
 import 'package:taxi1/firebase_options.dart';
 import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/screens/main_screen.dart';
@@ -18,15 +17,10 @@ import 'package:taxi1/services/garita_service.dart';
 import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
-import 'package:taxi1/services/simulacion_flota_service.dart';
 import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/services/street_index.dart';
 import 'package:taxi1/theme/app_text_scaler.dart';
 import 'package:taxi1/theme/app_theme.dart';
-
-/// Activa la simulación local de flota y posición por defecto en Quilpué
-/// únicamente cuando se compila con `--dart-define=DEMO_MODE=true`.
-const bool kDemoMode = bool.fromEnvironment('DEMO_MODE');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,14 +67,6 @@ void main() async {
   // Mantiene una única suscripción compartida a la telemetría de flota en vivo
   // para todas las vistas de la aplicación.
   FirebaseTelemetriaService.instance.startListening();
-
-  // Modo de demostración opcional (desactivado por omisión en producción):
-  // fija una ubicación de respaldo en Quilpué e inyecta 3 unidades simuladas
-  // cuando se ejecuta con `--dart-define=DEMO_MODE=true`.
-  if (kDemoMode) {
-    LocationService.instance.setDefaultPassengerPosition(kQuilpueCenter);
-    SimulacionFlotaService.instance.start(centro: kQuilpueCenter);
-  }
 
   runApp(const ColeTotalApp());
 

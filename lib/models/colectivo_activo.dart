@@ -58,8 +58,8 @@ class ColectivoActivo {
   ///
   /// `onDisconnect` de Firebase no se dispara al instante cuando se cae la red:
   /// espera a que expire la conexión TCP, lo que puede tardar minutos. Sin este
-  /// filtro quedan "colectivos fantasma" clavados en el mapa, que es el fallo
-  /// más visible que puede tener una demo.
+  /// filtro quedan "colectivos fantasma" clavados en el mapa, que hacen
+  /// esperar un auto que no va a pasar.
   static const Duration maxAntiguedad = Duration(seconds: 180);
 
   /// Desde cuánto sin noticias una unidad se dibuja atenuada, como "sin
