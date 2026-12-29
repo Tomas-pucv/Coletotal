@@ -57,8 +57,8 @@ class AppUser {
   /// Sólo colectivero. Normalizada (ver `utils/patente.dart`).
   final String? patente;
 
-  /// Sólo administrador; el colectivero entra con un correo sintético que no
-  /// existe como buzón, así que no se guarda.
+  /// Sólo administrador. El del colectivero queda en Firebase Auth y no se
+  /// guarda aquí: la garita puede leer este documento, y no lo necesita.
   final String? email;
 
   /// Interruptor de la garita. En `false` el chofer no puede transmitir.

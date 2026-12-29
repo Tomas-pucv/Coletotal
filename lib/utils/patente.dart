@@ -1,8 +1,9 @@
 /// Normalización de patentes chilenas y soporte multi-conductor por vehículo.
 ///
-/// El chofer inicia sesión con su patente, no con un correo (informe §7.3.1-A:
-/// "validación de vehículo por patente y su clave personal"), pero Firebase
-/// Auth sólo entiende correo + contraseña. La patente se traduce entonces a un
+/// Hasta la 0.4.4 el chofer iniciaba sesión con su patente, no con un correo
+/// (informe §7.3.1-A: "validación de vehículo por patente y su clave
+/// personal"), y esas cuentas siguen funcionando. Pero Firebase Auth sólo
+/// entiende correo + contraseña, así que su patente se traduce a un
 /// correo sintético estable, y por eso la normalización es crítica: `BB-CC-12`,
 /// `bbcc12` y `BB CC 12` tienen que llegar al *mismo* correo o el chofer no
 /// podrá volver a entrar a su propia cuenta.
@@ -15,10 +16,18 @@
 /// manteniendo todos la misma patente en su perfil y en el mapa.
 library;
 
-/// Dominio del correo sintético. No es un buzón real y nunca recibe correo:
-/// **por eso los choferes no pueden restablecer su contraseña por email**. La
-/// recuperación pasa por la garita.
+/// Dominio del correo sintético. No es un buzón real y nunca recibe correo: una
+/// cuenta así no puede recuperar su contraseña hasta que su chofer le agregue
+/// un correo de verdad (`AuthService.agregarCorreo`).
 const String kPatenteEmailDomain = 'chofer.coletotal.app';
+
+/// Si [correo] es uno sintético, de los que salen de [patenteToEmail].
+bool esCorreoDePatente(String correo) =>
+    correo.trim().toLowerCase().endsWith('@$kPatenteEmailDomain');
+
+/// Si lo escrito en "Correo o patente" es un correo: una patente no lleva
+/// arroba.
+bool pareceCorreo(String texto) => texto.contains('@');
 
 /// Cantidad máxima de cuentas independientes de chofer por cada patente.
 const int kMaxConductoresPorPatente = 3;
@@ -31,9 +40,8 @@ String cleanPatente(String raw) =>
 /// Una patente utilizable: 5 o 6 alfanuméricos con al menos una letra y al
 /// menos un dígito.
 ///
-/// Se aceptan 5 caracteres (motos y placas antiguas) en vez de exigir 6: como
-/// no hay recuperación de contraseña por correo, rechazar de más deja a un
-/// chofer real fuera de la app sin salida.
+/// Se aceptan 5 caracteres (motos y placas antiguas) en vez de exigir 6:
+/// rechazar de más deja a un chofer real fuera de la app sin salida.
 bool isValidPatente(String raw) {
   final p = cleanPatente(raw);
   if (p.length < 5 || p.length > 6) return false;

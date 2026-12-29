@@ -37,13 +37,13 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nombre = TextEditingController();
-  final _identifier = TextEditingController();
+  final _email = TextEditingController();
+  final _patente = TextEditingController();
   final _password = TextEditingController();
   final _passwordConfirm = TextEditingController();
   final _codigo = TextEditingController();
 
   late UserRole _role = widget.initialRole;
-  int _conductor = 1;
   bool _submitting = false;
   String? _error;
 
@@ -61,7 +61,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _codigoDebounce?.cancel();
     _nombre.dispose();
-    _identifier.dispose();
+    _email.dispose();
+    _patente.dispose();
     _password.dispose();
     _passwordConfirm.dispose();
     _codigo.dispose();
@@ -72,7 +73,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (role == _role) return;
     setState(() {
       _role = role;
-      _identifier.clear();
       _error = null;
     });
     // Un código de chofer no sirve para registrarse como administrador, así que
@@ -146,15 +146,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (_isDriver) {
         await AuthService.instance.registerColectivero(
           nombre: _nombre.text,
-          patente: _identifier.text,
+          email: _email.text,
+          patente: _patente.text,
           clave: _password.text,
           codigo: _codigo.text,
-          conductor: _conductor,
         );
       } else {
         await AuthService.instance.registerAdministrador(
           nombre: _nombre.text,
-          email: _identifier.text,
+          email: _email.text,
           clave: _password.text,
           codigo: _codigo.text,
         );
@@ -168,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on AuthFailure catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = authErrorMessage(e.code, l10n, isDriver: _isDriver);
+        _error = authErrorMessage(e.code, l10n, isDriver: false);
         _submitting = false;
       });
     } catch (_) {
@@ -213,25 +213,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
 
+              EmailField(
+                controller: _email,
+                helperText: l10n.authEmailHelp,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: AppSpacing.md),
               if (_isDriver) ...[
                 PatenteField(
-                  controller: _identifier,
+                  controller: _patente,
                   textInputAction: TextInputAction.next,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                ConductorSlotSelector(
-                  value: _conductor,
-                  onChanged: (v) => setState(() => _conductor = v),
-                ),
-              ] else
-                EmailField(
-                  controller: _identifier,
-                  textInputAction: TextInputAction.next,
-                ),
-              const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.md),
+              ],
 
               PasswordField(
                 controller: _password,
+                nueva: true,
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   final v = value ?? '';
@@ -245,6 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: AppSpacing.md),
               PasswordField(
                 controller: _passwordConfirm,
+                nueva: true,
                 label: l10n.authPasswordConfirm,
                 textInputAction: TextInputAction.next,
                 validator: (value) {
@@ -260,14 +259,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
 
-        if (_isDriver) ...[
-          const SizedBox(height: AppSpacing.lg),
-          InlineNotice(
-            icon: Icons.key_outlined,
-            message: l10n.authPasswordNote,
-          ),
-        ],
-
         if (_error case final error?) ...[
           const SizedBox(height: AppSpacing.lg),
           InlineNotice(
@@ -278,15 +269,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
 
         const SizedBox(height: AppSpacing.xl),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.authSubmitRegister),
+        BotonDeEnvio(
+          enviando: _submitting,
+          etiqueta: l10n.authSubmitRegister,
+          onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.sm),
         TextButton(
@@ -359,7 +345,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // No se bloquea con `comprobando`: el registro vuelve a validar el
         // código contra Firestore antes de tocar Auth, así que como mucho se
         // recibe el mismo error un segundo más tarde.
-        if (_codigoState == _CodigoState.invalido) return l10n.authCodigoInvalid;
+        if (_codigoState == _CodigoState.invalido)
+          return l10n.authCodigoInvalid;
         return null;
       },
     );

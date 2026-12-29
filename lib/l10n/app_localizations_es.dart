@@ -347,8 +347,90 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authPasswordMismatch => 'Las contraseñas no coinciden.';
 
   @override
-  String get authPasswordNote =>
-      'Guarda bien tu contraseña: la patente no es un correo real, así que no se puede recuperar por email. Si la pierdes, tendrás que pedírselo a tu garita.';
+  String get authEmailHelp =>
+      'Con él entras y recuperas tu contraseña. Usa uno que puedas abrir.';
+
+  @override
+  String get authEmailOrPatente => 'Correo o patente';
+
+  @override
+  String get authEmailOrPatenteInvalid =>
+      'Escribe tu correo o una patente como BBBB12.';
+
+  @override
+  String get authForgotPassword => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get gotIt => 'Entendido';
+
+  @override
+  String get recoverTitle => 'Recuperar contraseña';
+
+  @override
+  String get recoverIntro =>
+      'Te enviaremos un enlace para elegir una contraseña nueva.';
+
+  @override
+  String get recoverSend => 'Enviar enlace';
+
+  @override
+  String get recoverResend => 'Enviar otra vez';
+
+  @override
+  String recoverSent(String correo) {
+    return 'Si hay una cuenta con $correo, en unos minutos te llegará el enlace. Revisa también el correo no deseado.';
+  }
+
+  @override
+  String get recoverPatenteTitle => '¿Entras sólo con tu patente?';
+
+  @override
+  String get recoverPatenteBody =>
+      'Esa cuenta no tiene un correo al que escribirte. Pide en tu garita un código nuevo y regístrate otra vez, ahora con tu correo.';
+
+  @override
+  String get addEmailTitle => 'Agrega tu correo';
+
+  @override
+  String get addEmailIntro =>
+      'Si algún día olvidas tu contraseña, podrás recuperarla con él. Los pasajeros y la garita no lo ven.';
+
+  @override
+  String get addEmailCurrentPassword => 'Tu contraseña actual';
+
+  @override
+  String get addEmailWrongPassword => 'Esa no es tu contraseña actual.';
+
+  @override
+  String get addEmailSend => 'Enviar enlace de confirmación';
+
+  @override
+  String get addEmailInShift =>
+      'Termina tu turno para agregar el correo: al confirmarlo se cierra tu sesión.';
+
+  @override
+  String addEmailSentTitle(String correo) {
+    return 'Te escribimos a $correo';
+  }
+
+  @override
+  String get addEmailSentBody =>
+      'Abre el enlace para confirmarlo. Desde entonces entras con tu correo, ya no con la patente. La contraseña es la misma.';
+
+  @override
+  String get addEmailSentWarning =>
+      'Ábrelo antes de tu próximo turno, no durante: al confirmarlo se cierra tu sesión y tu auto deja de verse en el mapa.';
+
+  @override
+  String addEmailConfirmed(String correo) {
+    return 'Tu correo quedó confirmado. Vuelve a entrar con $correo.';
+  }
+
+  @override
+  String get addEmailReminder => 'Agrega tu correo para no perder tu cuenta';
+
+  @override
+  String get addEmailDismiss => 'Ahora no';
 
   @override
   String get authShowPassword => 'Mostrar contraseña';
@@ -366,7 +448,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'El invitado no necesita cuenta: cierra esta pantalla y sigue usando el mapa.';
 
   @override
-  String get errAuthCredentials => 'Patente o contraseña incorrecta.';
+  String get errAuthCredentials =>
+      'Patente o contraseña incorrecta. Si agregaste un correo a tu cuenta, entra con él.';
 
   @override
   String get errAuthCredentialsEmail => 'Correo o contraseña incorrecta.';
@@ -388,6 +471,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errAuthDisabled =>
       'Tu cuenta está deshabilitada. Habla con tu garita.';
+
+  @override
+  String get errAuthTooMany =>
+      'Demasiados intentos. Espera unos minutos y vuelve a probar.';
 
   @override
   String get errAuthNetwork =>
@@ -725,8 +812,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Un conductor deshabilitado no puede iniciar turno ni transmitir su posición.';
 
   @override
-  String get driversNoPasswordReset =>
-      'No se pueden restablecer contraseñas desde la app: la patente no es un correo real. Si un conductor pierde la suya, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.';
+  String get driversPasswordHelp =>
+      'Un conductor con correo recupera su contraseña desde «¿Olvidaste tu contraseña?», al iniciar sesión. Si entra con su patente y la perdió, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.';
 
   @override
   String get driverSaved => 'Cambios guardados.';

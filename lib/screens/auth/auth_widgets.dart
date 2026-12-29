@@ -113,10 +113,10 @@ class _UpperCaseFormatter extends TextInputFormatter {
 
 /// Campo de patente.
 ///
-/// Normaliza mientras se escribe a propósito: la patente se convierte en el
-/// correo con el que Firebase identifica la cuenta, así que si el conductor la
+/// Normaliza mientras se escribe a propósito: es como los demás reconocen al
+/// auto en el mapa, y en las cuentas antiguas, con lo que se entra. Si se
 /// tipea distinta a como la registró, no entra. Corregirlo acá es más barato
-/// que explicárselo después, sobre todo porque no hay recuperación por correo.
+/// que explicárselo después.
 class PatenteField extends StatelessWidget {
   const PatenteField({
     super.key,
@@ -160,19 +160,25 @@ class PatenteField extends StatelessWidget {
   }
 }
 
+/// Campo de correo. Con [oPatente] acepta también una patente, para las cuentas
+/// de chofer que todavía no tienen correo.
 class EmailField extends StatelessWidget {
   const EmailField({
     super.key,
     required this.controller,
+    this.oPatente = false,
+    this.helperText,
     this.textInputAction,
     this.onSubmitted,
   });
 
   final TextEditingController controller;
+  final bool oPatente;
+  final String? helperText;
   final TextInputAction? textInputAction;
   final VoidCallback? onSubmitted;
 
-  static final _pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}');
+  static final _pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
 
   @override
   Widget build(BuildContext context) {
@@ -184,15 +190,26 @@ class EmailField extends StatelessWidget {
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: textInputAction,
+      autofillHints: [oPatente ? AutofillHints.username : AutofillHints.email],
       onFieldSubmitted: (_) => onSubmitted?.call(),
       decoration: InputDecoration(
-        labelText: l10n.authEmail,
-        prefixIcon: const Icon(Icons.alternate_email),
+        labelText: oPatente ? l10n.authEmailOrPatente : l10n.authEmail,
+        helperText: helperText,
+        helperMaxLines: 3,
+        prefixIcon: Icon(
+          oPatente ? Icons.person_outline : Icons.alternate_email,
+        ),
       ),
       validator: (value) {
         final v = (value ?? '').trim();
         if (v.isEmpty) return l10n.authRequired;
-        if (!_pattern.hasMatch(v)) return l10n.authEmailInvalid;
+        if (oPatente && !pareceCorreo(v)) {
+          return isValidPatente(v) ? null : l10n.authEmailOrPatenteInvalid;
+        }
+        // Un correo sintético no es un buzón: no serviría para recuperar nada.
+        if (!_pattern.hasMatch(v) || (!oPatente && esCorreoDePatente(v))) {
+          return l10n.authEmailInvalid;
+        }
         return null;
       },
     );
@@ -201,14 +218,14 @@ class EmailField extends StatelessWidget {
 
 /// Campo de contraseña con interruptor de visibilidad.
 ///
-/// El ojo no es decorativo: sin recuperación por correo para los conductores,
-/// poder releer lo que se escribió es la única red de seguridad que hay antes
-/// de confirmar.
+/// [nueva] es para elegirla, no para entrar: el gestor de contraseñas del
+/// teléfono propone una y la guarda.
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,
     required this.controller,
     this.label,
+    this.nueva = false,
     this.validator,
     this.textInputAction,
     this.onSubmitted,
@@ -216,6 +233,7 @@ class PasswordField extends StatefulWidget {
 
   final TextEditingController controller;
   final String? label;
+  final bool nueva;
   final String? Function(String?)? validator;
   final TextInputAction? textInputAction;
   final VoidCallback? onSubmitted;
@@ -237,6 +255,9 @@ class _PasswordFieldState extends State<PasswordField> {
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: widget.textInputAction,
+      autofillHints: [
+        widget.nueva ? AutofillHints.newPassword : AutofillHints.password,
+      ],
       onFieldSubmitted: (_) => widget.onSubmitted?.call(),
       decoration: InputDecoration(
         labelText: widget.label ?? l10n.authPassword,
@@ -252,6 +273,32 @@ class _PasswordFieldState extends State<PasswordField> {
           (value) => (value ?? '').isEmpty ? l10n.authRequired : null,
     );
   }
+}
+
+/// El botón principal de un formulario, con un giro mientras se envía.
+class BotonDeEnvio extends StatelessWidget {
+  const BotonDeEnvio({
+    super.key,
+    required this.enviando,
+    required this.etiqueta,
+    required this.onPressed,
+  });
+
+  final bool enviando;
+  final String etiqueta;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: enviando ? null : onPressed,
+    child: enviando
+        ? const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(etiqueta),
+  );
 }
 
 /// Contenedor común de las pantallas de autenticación: ancho legible, scroll y
@@ -277,9 +324,12 @@ class AuthScaffold extends StatelessWidget {
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+              // Para que el teléfono ofrezca guardar y completar la contraseña.
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
           ),

@@ -5,11 +5,13 @@ import 'package:taxi1/models/app_user.dart';
 import 'package:taxi1/navigation/app_destination.dart';
 import 'package:taxi1/screens/admin/choferes_admin_screen.dart';
 import 'package:taxi1/screens/admin/recorridos_admin_screen.dart';
+import 'package:taxi1/screens/auth/agregar_correo_screen.dart';
 import 'package:taxi1/screens/auth/login_screen.dart';
 import 'package:taxi1/screens/auth/register_screen.dart';
 import 'package:taxi1/screens/main_screen.dart';
 import 'package:taxi1/screens/preferences_screen.dart';
 import 'package:taxi1/services/auth_service.dart';
+import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/utils/patente.dart';
@@ -164,6 +166,13 @@ class _AppDrawerState extends State<AppDrawer> {
         // "Iniciar sesión" está en la cabecera: no queda nada que poner acá.
         if (showPreferences || !isGuest) ...[
           const _DrawerDivider(),
+          // Sólo fuera de turno: confirmarlo cierra la sesión.
+          if (_auth.sinCorreo && !TurnoService.instance.enTurno)
+            _DrawerAction(
+              icon: Icons.mark_email_unread_outlined,
+              label: l10n.addEmailTitle,
+              onTap: () => _push(const AgregarCorreoScreen()),
+            ),
           if (showPreferences)
             _DrawerAction(
               icon: AppDestination.preferencias.icon,

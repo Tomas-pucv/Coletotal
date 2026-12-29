@@ -198,9 +198,9 @@ class GaritaService extends ChangeNotifier {
   /// Habilita o deshabilita a un conductor.
   ///
   /// Es lo **único** que el administrador puede hacer sobre una cuenta ajena:
-  /// cambiar contraseñas o borrar cuentas necesita el Admin SDK, y la patente
-  /// no es un correo real al que mandar un enlace de recuperación. El flujo de
-  /// "perdí mi contraseña" es deshabilitar aquí y entregar un código nuevo.
+  /// cambiar contraseñas o borrar cuentas necesita el Admin SDK. Un conductor con
+  /// correo recupera su contraseña solo; al que entra con su patente y la perdió
+  /// hay que deshabilitarlo aquí y entregarle un código nuevo.
   ///
   /// El conductor lo nota en segundos: su app escucha su propio perfil y, al
   /// verse deshabilitado, cierra la sesión y termina el turno.

@@ -715,11 +715,149 @@ abstract class AppLocalizations {
   /// **'Las contraseñas no coinciden.'**
   String get authPasswordMismatch;
 
-  /// No description provided for @authPasswordNote.
+  /// No description provided for @authEmailHelp.
   ///
   /// In es, this message translates to:
-  /// **'Guarda bien tu contraseña: la patente no es un correo real, así que no se puede recuperar por email. Si la pierdes, tendrás que pedírselo a tu garita.'**
-  String get authPasswordNote;
+  /// **'Con él entras y recuperas tu contraseña. Usa uno que puedas abrir.'**
+  String get authEmailHelp;
+
+  /// No description provided for @authEmailOrPatente.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o patente'**
+  String get authEmailOrPatente;
+
+  /// No description provided for @authEmailOrPatenteInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu correo o una patente como BBBB12.'**
+  String get authEmailOrPatenteInvalid;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get authForgotPassword;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get gotIt;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recuperar contraseña'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviaremos un enlace para elegir una contraseña nueva.'**
+  String get recoverIntro;
+
+  /// No description provided for @recoverSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar enlace'**
+  String get recoverSend;
+
+  /// No description provided for @recoverResend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar otra vez'**
+  String get recoverResend;
+
+  /// No description provided for @recoverSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Si hay una cuenta con {correo}, en unos minutos te llegará el enlace. Revisa también el correo no deseado.'**
+  String recoverSent(String correo);
+
+  /// No description provided for @recoverPatenteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Entras sólo con tu patente?'**
+  String get recoverPatenteTitle;
+
+  /// No description provided for @recoverPatenteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa cuenta no tiene un correo al que escribirte. Pide en tu garita un código nuevo y regístrate otra vez, ahora con tu correo.'**
+  String get recoverPatenteBody;
+
+  /// No description provided for @addEmailTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega tu correo'**
+  String get addEmailTitle;
+
+  /// No description provided for @addEmailIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Si algún día olvidas tu contraseña, podrás recuperarla con él. Los pasajeros y la garita no lo ven.'**
+  String get addEmailIntro;
+
+  /// No description provided for @addEmailCurrentPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu contraseña actual'**
+  String get addEmailCurrentPassword;
+
+  /// No description provided for @addEmailWrongPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa no es tu contraseña actual.'**
+  String get addEmailWrongPassword;
+
+  /// No description provided for @addEmailSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar enlace de confirmación'**
+  String get addEmailSend;
+
+  /// No description provided for @addEmailInShift.
+  ///
+  /// In es, this message translates to:
+  /// **'Termina tu turno para agregar el correo: al confirmarlo se cierra tu sesión.'**
+  String get addEmailInShift;
+
+  /// No description provided for @addEmailSentTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Te escribimos a {correo}'**
+  String addEmailSentTitle(String correo);
+
+  /// No description provided for @addEmailSentBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre el enlace para confirmarlo. Desde entonces entras con tu correo, ya no con la patente. La contraseña es la misma.'**
+  String get addEmailSentBody;
+
+  /// No description provided for @addEmailSentWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'Ábrelo antes de tu próximo turno, no durante: al confirmarlo se cierra tu sesión y tu auto deja de verse en el mapa.'**
+  String get addEmailSentWarning;
+
+  /// No description provided for @addEmailConfirmed.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu correo quedó confirmado. Vuelve a entrar con {correo}.'**
+  String addEmailConfirmed(String correo);
+
+  /// No description provided for @addEmailReminder.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega tu correo para no perder tu cuenta'**
+  String get addEmailReminder;
+
+  /// No description provided for @addEmailDismiss.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get addEmailDismiss;
 
   /// No description provided for @authShowPassword.
   ///
@@ -748,7 +886,7 @@ abstract class AppLocalizations {
   /// No description provided for @errAuthCredentials.
   ///
   /// In es, this message translates to:
-  /// **'Patente o contraseña incorrecta.'**
+  /// **'Patente o contraseña incorrecta. Si agregaste un correo a tu cuenta, entra con él.'**
   String get errAuthCredentials;
 
   /// No description provided for @errAuthCredentialsEmail.
@@ -786,6 +924,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Tu cuenta está deshabilitada. Habla con tu garita.'**
   String get errAuthDisabled;
+
+  /// No description provided for @errAuthTooMany.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiados intentos. Espera unos minutos y vuelve a probar.'**
+  String get errAuthTooMany;
 
   /// No description provided for @errAuthNetwork.
   ///
@@ -1363,11 +1507,11 @@ abstract class AppLocalizations {
   /// **'Un conductor deshabilitado no puede iniciar turno ni transmitir su posición.'**
   String get driverEnableHelp;
 
-  /// No description provided for @driversNoPasswordReset.
+  /// No description provided for @driversPasswordHelp.
   ///
   /// In es, this message translates to:
-  /// **'No se pueden restablecer contraseñas desde la app: la patente no es un correo real. Si un conductor pierde la suya, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.'**
-  String get driversNoPasswordReset;
+  /// **'Un conductor con correo recupera su contraseña desde «¿Olvidaste tu contraseña?», al iniciar sesión. Si entra con su patente y la perdió, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.'**
+  String get driversPasswordHelp;
 
   /// No description provided for @driverSaved.
   ///

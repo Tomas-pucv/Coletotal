@@ -16,11 +16,11 @@ import 'package:taxi1/widgets/state_views.dart';
 /// Gestión de choferes de la garita.
 ///
 /// Deliberadamente **lista + interruptor**, y nada más. No hay restablecer
-/// contraseña ni borrar cuentas, y no es una omisión: el chofer entra con su
-/// patente convertida en un correo sintético que no recibe mensajes, y cambiar
-/// la contraseña de otra cuenta exige el Admin SDK, que no existe en un cliente
-/// móvil. El flujo real de "perdí mi contraseña" es deshabilitar aquí y
-/// entregar un código de garita nuevo.
+/// contraseña ni borrar cuentas, y no es una omisión: cambiar la contraseña de
+/// otra cuenta exige el Admin SDK, que no existe en un cliente móvil. El chofer
+/// con correo la recupera solo desde el inicio de sesión; al que entra con su
+/// patente y la perdió hay que deshabilitarlo aquí y entregarle un código de
+/// garita nuevo.
 class ChoferesAdminScreen extends StatefulWidget {
   const ChoferesAdminScreen({super.key});
 
@@ -112,7 +112,7 @@ class _ChoferesAdminScreenState extends State<ChoferesAdminScreen> {
                         children: [
                           InlineNotice(
                             icon: Icons.info_outline,
-                            message: l10n.driversNoPasswordReset,
+                            message: l10n.driversPasswordHelp,
                             tone: StatusTone.neutral,
                           ),
                           const SizedBox(height: AppSpacing.lg),

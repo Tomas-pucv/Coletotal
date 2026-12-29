@@ -32,9 +32,11 @@ enum AuthErrorCode {
   cuentaEnUso,
   claveDebil,
   patenteInvalida,
+  correoInvalido,
   codigoInvalido,
   cuentaDeshabilitada,
   sinConexion,
+  demasiadosIntentos,
   desconocido,
 }
 
@@ -60,12 +62,16 @@ class AuthService extends ChangeNotifier {
   static final AuthService instance = AuthService._();
 
   static const _keyCachedProfile = 'cached_profile';
+  static const _keyCorreoPendiente = 'correo_pendiente';
 
   static const _colUsuarios = 'usuarios';
   static const _colCodigos = 'codigos_acceso';
   static const _colGaritas = 'garitas';
 
-  FirebaseAuth get _auth => FirebaseAuth.instance;
+  @visibleForTesting
+  FirebaseAuth? debugAuth;
+
+  FirebaseAuth get _auth => debugAuth ?? FirebaseAuth.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   StreamSubscription<User?>? _authSub;
@@ -304,15 +310,20 @@ class AuthService extends ChangeNotifier {
 
   // --- Inicio de sesión ----------------------------------------------------
 
+  /// [identificador] es su correo o, en las cuentas anteriores a la 0.4.5, su
+  /// patente; ahí [conductor] dice cuál de los que comparten el auto es.
   Future<void> signInColectivero({
-    required String patente,
+    required String identificador,
     required String clave,
     int conductor = 1,
   }) async {
-    if (!isValidPatente(patente)) {
+    if (pareceCorreo(identificador)) {
+      return _signIn(identificador.trim(), clave);
+    }
+    if (!isValidPatente(identificador)) {
       throw const AuthFailure(AuthErrorCode.patenteInvalida);
     }
-    await _signIn(patenteToEmail(patente, conductor: conductor), clave);
+    await _signIn(patenteToEmail(identificador, conductor: conductor), clave);
   }
 
   Future<void> signInAdministrador({
@@ -333,6 +344,7 @@ class AuthService extends ChangeNotifier {
       switch (await _refreshProfile(user.uid)) {
         case ProfileResult.ok:
           _watchProfile(user.uid);
+          await _guardarCorreoPendiente(null);
         case ProfileResult.disabled:
           // `_refreshProfile` ya cerró la sesión. Antes esto le llegaba al
           // chofer como "patente o contraseña incorrecta".
@@ -355,12 +367,14 @@ class AuthService extends ChangeNotifier {
 
   // --- Registro ------------------------------------------------------------
 
+  /// El correo queda sólo en Firebase Auth, para entrar y para recuperar la
+  /// contraseña: ni la garita ni los pasajeros lo ven.
   Future<void> registerColectivero({
     required String nombre,
+    required String email,
     required String patente,
     required String clave,
     required String codigo,
-    int conductor = 1,
   }) async {
     if (!isValidPatente(patente)) {
       throw const AuthFailure(AuthErrorCode.patenteInvalida);
@@ -369,7 +383,7 @@ class AuthService extends ChangeNotifier {
     await _register(
       rol: UserRole.colectivero,
       codigo: codigo,
-      email: patenteToEmail(normalizada, conductor: conductor),
+      email: email.trim(),
       clave: clave,
       build: (uid, acceso) => AppUser(
         uid: uid,
@@ -474,6 +488,112 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Correo y recuperación de la contraseña ------------------------------
+
+  /// Si la cuenta es de un chofer que entra con su patente y, por eso, no tiene
+  /// cómo recuperar su contraseña.
+  bool get sinCorreo {
+    if (!isColectivero) return false;
+    try {
+      return esCorreoDePatente(_auth.currentUser?.email ?? '');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Manda a [correo] un enlace para elegir otra contraseña.
+  ///
+  /// No avisa si la cuenta no existe: serviría para averiguar quién está
+  /// registrado. Firebase tampoco lo dice, salvo en proyectos sin la protección
+  /// contra enumeración de correos.
+  Future<void> enviarRecuperacion(String correo) => _conErroresDeAuth(() async {
+    try {
+      await _auth.setLanguageCode('es');
+      await _auth.sendPasswordResetEmail(email: correo.trim());
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'user-not-found') rethrow;
+    }
+  });
+
+  /// Cambia el correo sintético de un chofer por uno de verdad. No ocurre aquí,
+  /// sino cuando abre el enlace que le llega: así se sabe que el correo es suyo.
+  /// Desde entonces entra con el correo, ya no con la patente.
+  Future<void> agregarCorreo({
+    required String correo,
+    required String clave,
+  }) => _conErroresDeAuth(() async {
+    final user = _auth.currentUser;
+    final actual = user?.email;
+    if (user == null || actual == null) {
+      throw const AuthFailure(AuthErrorCode.desconocido);
+    }
+    // Firebase pide haber entrado hace poco. Y así, quien encuentre el teléfono
+    // desbloqueado no puede quedarse con la cuenta.
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: actual, password: clave),
+    );
+    await _auth.setLanguageCode('es');
+    await user.verifyBeforeUpdateEmail(correo.trim());
+    await _guardarCorreoPendiente(correo.trim());
+  });
+
+  /// Si el chofer ya abrió el enlace de [agregarCorreo], cierra la sesión y
+  /// devuelve el correo con que tiene que volver a entrar.
+  ///
+  /// Firebase anula la sesión al cambiar el correo, pero el teléfono se entera
+  /// hasta una hora después. Se pregunta antes de iniciar un turno para que no
+  /// ocurra a la mitad, con el auto desapareciendo del mapa.
+  Future<String?> cerrarSiCambioElCorreo() async {
+    String? pendiente;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      pendiente = prefs.getString(_keyCorreoPendiente);
+      final user = _auth.currentUser;
+      if (pendiente == null || user == null) return null;
+      await user.reload().timeout(const Duration(seconds: 4));
+      if (esCorreoDePatente(_auth.currentUser?.email ?? '')) return null;
+    } on FirebaseAuthException catch (e) {
+      // Sin red no se sabe: mejor dejarlo trabajar.
+      if (!const {
+        'user-token-expired',
+        'invalid-user-token',
+      }.contains(e.code)) {
+        return null;
+      }
+    } catch (_) {
+      return null;
+    }
+    await _guardarCorreoPendiente(null);
+    await signOut();
+    return pendiente;
+  }
+
+  Future<void> _guardarCorreoPendiente(String? correo) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (correo == null) {
+        await prefs.remove(_keyCorreoPendiente);
+      } else {
+        await prefs.setString(_keyCorreoPendiente, correo);
+      }
+    } catch (_) {
+      // Sólo sirve para adelantarse al cierre de la sesión.
+    }
+  }
+
+  Future<void> _conErroresDeAuth(Future<void> Function() accion) async {
+    try {
+      await accion();
+    } on AuthFailure {
+      rethrow;
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(_mapAuthError(e.code), e.code);
+    } catch (e) {
+      debugPrint('AuthService: $e');
+      throw AuthFailure(AuthErrorCode.desconocido, e.toString());
+    }
+  }
+
   // --- Cierre de sesión ----------------------------------------------------
 
   Future<void> signOut() async {
@@ -512,8 +632,9 @@ class AuthService extends ChangeNotifier {
     // lleguen como uno solo; se agrupan igual por si estuviera desactivada.
     'invalid-credential' ||
     'wrong-password' ||
-    'user-not-found' ||
-    'invalid-email' => AuthErrorCode.credencialesInvalidas,
+    'user-not-found' => AuthErrorCode.credencialesInvalidas,
+    'invalid-email' || 'invalid-new-email' => AuthErrorCode.correoInvalido,
+    'too-many-requests' => AuthErrorCode.demasiadosIntentos,
     'email-already-in-use' => AuthErrorCode.cuentaEnUso,
     'weak-password' => AuthErrorCode.claveDebil,
     'user-disabled' => AuthErrorCode.cuentaDeshabilitada,

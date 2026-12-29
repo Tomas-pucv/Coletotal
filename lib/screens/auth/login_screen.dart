@@ -3,18 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/models/app_user.dart';
 import 'package:taxi1/screens/auth/auth_widgets.dart';
+import 'package:taxi1/screens/auth/recuperar_clave_screen.dart';
 import 'package:taxi1/screens/auth/register_screen.dart';
 import 'package:taxi1/services/auth_service.dart';
 import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/utils/auth_error_format.dart';
+import 'package:taxi1/utils/patente.dart';
 import 'package:taxi1/widgets/state_views.dart';
 
 /// Inicio de sesión para colectiveros y administradores.
 ///
-/// Un solo formulario que cambia su primer campo según el rol: **patente** para
-/// el chofer (informe §7.3.1-A) y **correo** para el administrador. Por debajo
-/// ambos son Firebase Auth con correo y contraseña; la patente se traduce a un
-/// correo sintético en [AuthService].
+/// Se entra con el correo. El chofer puede entrar también con su **patente**
+/// (informe §7.3.1-A): así son las cuentas anteriores a la 0.4.5, que por debajo
+/// tienen un correo sintético (ver [AuthService.signInColectivero]).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.initialRole = UserRole.colectivero});
 
@@ -36,6 +37,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get _isDriver => _role == UserRole.colectivero;
 
+  /// Si está entrando con una patente y no con su correo.
+  bool get _conPatente =>
+      _isDriver &&
+      !pareceCorreo(_identifier.text) &&
+      isValidPatente(_identifier.text);
+
+  void _recuperar() {
+    final escrito = _identifier.text.trim();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RecuperarClaveScreen(
+          correoInicial: pareceCorreo(escrito) ? escrito : '',
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _identifier.dispose();
@@ -47,9 +65,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (role == _role) return;
     setState(() {
       _role = role;
-      // El identificador de un rol no sirve en el otro (una patente no es un
-      // correo), así que se limpia en vez de dejar basura en el campo.
-      _identifier.clear();
+      // Una patente no sirve para entrar como administrador; un correo, sí.
+      if (!pareceCorreo(_identifier.text)) _identifier.clear();
       _error = null;
     });
   }
@@ -68,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       if (_isDriver) {
         await AuthService.instance.signInColectivero(
-          patente: _identifier.text,
+          identificador: _identifier.text,
           clave: _password.text,
           conductor: _conductor,
         );
@@ -87,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthFailure catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = authErrorMessage(e.code, l10n, isDriver: _isDriver);
+        _error = authErrorMessage(e.code, l10n, isDriver: _conPatente);
         _submitting = false;
       });
     } catch (_) {
@@ -117,26 +134,37 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_isDriver) ...[
-                PatenteField(
-                  controller: _identifier,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ConductorSlotSelector(
-                  value: _conductor,
-                  onChanged: (v) => setState(() => _conductor = v),
-                ),
-              ] else
-                EmailField(
-                  controller: _identifier,
-                  textInputAction: TextInputAction.next,
-                ),
+              EmailField(
+                controller: _identifier,
+                oPatente: _isDriver,
+                textInputAction: TextInputAction.next,
+              ),
+              // Sólo con una patente: varios choferes pueden compartir el auto,
+              // pero cada correo es de uno.
+              ListenableBuilder(
+                listenable: _identifier,
+                builder: (context, _) => _conPatente
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: ConductorSlotSelector(
+                          value: _conductor,
+                          onChanged: (v) => setState(() => _conductor = v),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               const SizedBox(height: AppSpacing.md),
               PasswordField(
                 controller: _password,
                 textInputAction: TextInputAction.done,
                 onSubmitted: _submit,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _submitting ? null : _recuperar,
+                  child: Text(l10n.authForgotPassword),
+                ),
               ),
             ],
           ),
@@ -151,16 +179,11 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
 
-        const SizedBox(height: AppSpacing.xl),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.authSubmitLogin),
+        const SizedBox(height: AppSpacing.md),
+        BotonDeEnvio(
+          enviando: _submitting,
+          etiqueta: l10n.authSubmitLogin,
+          onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.sm),
         TextButton(

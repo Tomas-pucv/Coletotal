@@ -10,6 +10,7 @@ import 'package:taxi1/l10n/app_localizations.dart';
 import 'package:taxi1/models/app_user.dart';
 import 'package:taxi1/models/recorrido.dart';
 import 'package:taxi1/navigation/app_destination.dart';
+import 'package:taxi1/screens/auth/agregar_correo_screen.dart';
 import 'package:taxi1/screens/main_screen.dart';
 import 'package:taxi1/services/auth_service.dart';
 import 'package:taxi1/services/firebase_telemetria_service.dart';
@@ -223,7 +224,19 @@ class _TurnoScreenState extends State<TurnoScreen> {
   /// [SegundoPlano]). En las marcas que cortan a las apps por su cuenta,
   /// además, los pasos para evitarlo, una sola vez.
   Future<void> _iniciarTurno() async {
-    if (!await _aceptarConsentimiento(AppLocalizations.of(context)!)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final mensajes = ScaffoldMessenger.of(context);
+    final correo = await AuthService.instance.cerrarSiCambioElCorreo();
+    if (correo != null) {
+      mensajes.showSnackBar(
+        SnackBar(
+          content: Text(l10n.addEmailConfirmed(correo)),
+          duration: const Duration(seconds: 10),
+        ),
+      );
+      return;
+    }
+    if (!mounted || !await _aceptarConsentimiento(l10n)) return;
     final marca = await SegundoPlano.preparar();
     if (!mounted) return;
     await _turno.iniciarTurno();
@@ -582,6 +595,7 @@ class _TurnoScreenState extends State<TurnoScreen> {
     return _TarjetaInferior(
       aviso: issue,
       recorrido: _botonRecorrido(l10n),
+      pie: const _AvisoSinCorreo(),
       child: Row(
         children: [
           Expanded(
@@ -882,7 +896,12 @@ class _ListaDeRecorridos extends StatelessWidget {
 /// tapar lo menos posible. Un aviso (GPS, cuenta deshabilitada) va encima de
 /// sus controles.
 class _TarjetaInferior extends StatelessWidget {
-  const _TarjetaInferior({required this.child, this.aviso, this.recorrido});
+  const _TarjetaInferior({
+    required this.child,
+    this.aviso,
+    this.recorrido,
+    this.pie,
+  });
 
   /// Su control principal: iniciar o terminar el turno.
   final Widget child;
@@ -890,6 +909,9 @@ class _TarjetaInferior extends StatelessWidget {
 
   /// El botón del recorrido, encima de [child].
   final Widget? recorrido;
+
+  /// Algo que puede esperar, al final.
+  final Widget? pie;
 
   @override
   Widget build(BuildContext context) {
@@ -926,8 +948,86 @@ class _TarjetaInferior extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             child,
           ],
+          ?pie,
         ],
       ),
+    );
+  }
+}
+
+/// Le recuerda a un chofer que entra con su patente que puede agregar un correo.
+/// Al cerrarlo no vuelve por una semana; en el menú queda siempre.
+class _AvisoSinCorreo extends StatefulWidget {
+  const _AvisoSinCorreo();
+
+  static const _keyCerrado = 'aviso_correo_cerrado_ts';
+  static const _descanso = Duration(days: 7);
+
+  @override
+  State<_AvisoSinCorreo> createState() => _AvisoSinCorreoState();
+}
+
+class _AvisoSinCorreoState extends State<_AvisoSinCorreo> {
+  /// Hasta leer la preferencia, no se muestra: aparecer tarde es mejor que
+  /// parpadear.
+  bool _mostrar = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthService.instance.sinCorreo) unawaited(_leer());
+  }
+
+  Future<void> _leer() async {
+    final sp = await SharedPreferences.getInstance();
+    final ts = sp.getInt(_AvisoSinCorreo._keyCerrado) ?? 0;
+    final cerrado = DateTime.fromMillisecondsSinceEpoch(ts);
+    if (mounted &&
+        DateTime.now().difference(cerrado) > _AvisoSinCorreo._descanso) {
+      setState(() => _mostrar = true);
+    }
+  }
+
+  Future<void> _cerrar() async {
+    setState(() => _mostrar = false);
+    final sp = await SharedPreferences.getInstance();
+    await sp.setInt(
+      _AvisoSinCorreo._keyCerrado,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_mostrar || !AuthService.instance.sinCorreo) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              minimumSize: const Size(0, AppSpacing.minTapTarget),
+              textStyle: theme.textTheme.bodyMedium,
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AgregarCorreoScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.mark_email_unread_outlined, size: 20),
+            label: Text(l10n.addEmailReminder),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.close, size: 20),
+          tooltip: l10n.addEmailDismiss,
+          onPressed: _cerrar,
+        ),
+      ],
     );
   }
 }
