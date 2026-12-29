@@ -20,7 +20,7 @@ seguir moviéndose, o volver solo, después de cada paso.
 
 | # | En el teléfono A | Qué tiene que pasar | ¿Bien? |
 |---|---|---|---|
-| 1.1 | Iniciar el turno | Aparece la notificación «ColeTotal — en servicio» | |
+| 1.1 | Iniciar el turno | Aparece la notificación «ColeTotal: en servicio» | |
 | 1.2 | Botón o gesto **Atrás** en la pantalla del turno | La app se esconde y el turno sigue | |
 | 1.3 | **Deslizar la app fuera de recientes** y esperar 1 minuto | La notificación sigue y B lo ve moverse | |
 | 1.4 | Volver a abrir la app tras 1.3 | Sigue «En servicio» y el mapa se dibuja entero (calles y líneas) | |
@@ -28,7 +28,7 @@ seguir moviéndose, o volver solo, después de cada paso.
 | 1.6 | Bloquear la pantalla **20 minutos** | B lo ve moverse todo el rato | |
 | 1.7 | Usar Waze o Google Maps 10 minutos | Igual | |
 | 1.8 | Apagar el GPS 1 minuto y encenderlo | Avisa que no hay GPS y se recupera solo | |
-| 1.9 | Modo avión 2 minutos y quitarlo | Avisa «Sin señal» y se recupera solo | |
+| 1.9 | Modo avión 2 minutos y quitarlo | Avisa «Sin conexión» y se recupera solo | |
 | 1.10 | Pasar de wifi a datos móviles y esperar 3 minutos | B no lo ve atenuado («sin señal») | |
 | 1.11 | Ajustes → Aplicaciones → ColeTotal → **Forzar detención**; abrir la app | Dice «Tu turno se cortó a las HH:MM» y ofrece continuar | |
 | 1.12 | Terminar el turno | Se va la notificación y B deja de verlo | |

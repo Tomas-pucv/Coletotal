@@ -61,7 +61,6 @@ class _MapStyleSheetState extends State<_MapStyleSheet> {
                 OptionCard(
                   value: MapStyle.normal,
                   label: l10n.mapNormal,
-                  description: l10n.mapNormalDesc,
                   preview: const MapStyleThumbnail(style: MapStyle.normal),
                 ),
                 OptionCard(

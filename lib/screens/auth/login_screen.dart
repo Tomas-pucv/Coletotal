@@ -119,13 +119,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return AuthScaffold(
       title: l10n.authLoginTitle,
       children: [
-        Text(l10n.authRoleQuestion, style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.md),
         AuthRoleSelector(value: _role, onChanged: _setRole),
         const SizedBox(height: AppSpacing.xl),
 
@@ -195,17 +192,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
           child: Text(l10n.authNoAccount),
-        ),
-
-        const SizedBox(height: AppSpacing.lg),
-        // Recordatorio de que no hay puerta cerrada: quien sólo quiere ver el
-        // mapa no necesita nada de esto.
-        Text(
-          l10n.authGuestHint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
         ),
       ],
     );

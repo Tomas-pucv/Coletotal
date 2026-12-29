@@ -241,8 +241,8 @@ void main() {
       await tester.tap(enviar);
       await tester.pumpAndSettle();
       expect(find.text('Te escribimos a juan@correo.cl'), findsOneWidget);
-      expect(find.textContaining('ya no con la patente'), findsOneWidget);
-      expect(find.textContaining('antes de tu próximo turno'), findsOneWidget);
+      expect(find.textContaining('no con la patente'), findsOneWidget);
+      expect(find.textContaining('durante un turno'), findsOneWidget);
     });
   });
 }

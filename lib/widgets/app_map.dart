@@ -251,7 +251,6 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
   static const _marcadores = 'app_marcadores';
   static const _ocultables = 'app_marcadores_ocultables';
   static const _vehiculos = 'app_vehiculos';
-  static const _autos = 'app_vehiculos_autos';
   static const _etiquetas = 'app_vehiculos_etiquetas';
 
   /// Entre una flecha y la siguiente, en píxeles lógicos: las reparte
@@ -262,7 +261,8 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
   static const double _espacioInsignias = 420;
 
   /// Cuánto baja la etiqueta de un vehículo desde su centro, en píxeles
-  /// lógicos: justo debajo del disco del auto.
+  /// lógicos: justo debajo del auto cuando va o viene de frente, que es
+  /// cuando más baja.
   static const double _bajoElAuto = 21;
 
   /// Entre un cuadro y el siguiente de los vehículos que se deslizan: veinte
@@ -721,27 +721,12 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     );
 
     // Los vehículos, encima de los marcadores: lo que se mueve no queda
-    // debajo de lo que está quieto. Son tres capas: el disco, acostado en el
-    // suelo también con la cámara inclinada del chofer; el auto, de pie, con
-    // el cuadro que toca según hacia dónde va (ver [CarSprite]); y su etiqueta.
+    // debajo de lo que está quieto. El auto va de pie, con el cuadro que toca
+    // según hacia dónde va (ver [CarSprite]), y su etiqueta en otra capa.
     await map.addGeoJsonSource(_vehiculos, vacio);
     await map.addSymbolLayer(
       _vehiculos,
       _vehiculos,
-      ml.SymbolLayerProperties(
-        iconImage: ['get', 'icono'],
-        iconOpacity: ['get', 'opacidad'],
-        iconSize: _tamanoVehiculos,
-        iconRotationAlignment: 'map',
-        iconPitchAlignment: 'map',
-        iconAllowOverlap: true,
-        iconIgnorePlacement: true,
-        symbolSortKey: ordenado,
-      ),
-    );
-    await map.addSymbolLayer(
-      _vehiculos,
-      _autos,
       ml.SymbolLayerProperties(
         iconImage: ['get', 'auto'],
         iconOpacity: ['get', 'opacidad'],
@@ -767,8 +752,8 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
         symbolSortKey: ordenado,
       ),
       filter: ['has', 'etiqueta'],
-      // Más lejos no se leen, y el anillo del auto ya dice qué línea es.
-      minzoom: 12,
+      // Más lejos no se leen.
+      minzoom: 11,
     );
   }
 
@@ -786,7 +771,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       if (i != null && i >= 0 && i < lines.length) lines[i].onTap?.call();
       return;
     }
-    if (layerId == _vehiculos || layerId == _autos || layerId == _etiquetas) {
+    if (layerId == _vehiculos || layerId == _etiquetas) {
       for (final vehiculo in widget.vehicles) {
         if (vehiculo.id == id) {
           vehiculo.onTap?.call();
@@ -873,7 +858,7 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
     final markers = widget.markers;
     final iconos = <MapImage>[
       for (final marker in markers) marker.icon,
-      for (final vehiculo in widget.vehicles) ...[vehiculo.icon, ?vehiculo.tag],
+      for (final vehiculo in widget.vehicles) ?vehiculo.tag,
       if (widget.vehicles.isNotEmpty) ...CarSprite.all,
       for (final line in widget.lines) ...[
         if (line.dotted) line.dotIcon,
@@ -1096,7 +1081,6 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
       return;
     }
     for (final v in vehiculos) {
-      if (!_imagenes.contains(v.icon.key)) return;
       if (v.tag case final tag? when !_imagenes.contains(tag.key)) return;
     }
     final datos = _vehiculosGeoJson(vehiculos, DateTime.now());
@@ -1132,13 +1116,12 @@ class _AppMapState extends State<AppMap> with TickerProviderStateMixin {
           final rumbo,
         ) when _finito(punto))
           _punto(v.id, punto, {
-            'icono': v.icon.key,
             'auto': CarSprite.para(
               heading: rumbo,
               bearing: _camaraAutos.rumbo,
               tilt: _camaraAutos.inclinacion,
             ).key,
-            'escala': v.icon.scale,
+            'escala': v.scale,
             'opacidad': v.opacity,
             'orden': i,
             if (v.tag case final tag?) 'etiqueta': tag.key,

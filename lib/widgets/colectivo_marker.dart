@@ -6,7 +6,6 @@ import 'package:taxi1/models/colectivo_activo.dart';
 import 'package:taxi1/models/recorrido.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/theme/app_colors.dart';
-import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/patente.dart';
 import 'package:taxi1/utils/polyline.dart';
@@ -67,19 +66,14 @@ double rumboDeColectivo(ColectivoActivo colectivo) {
   return mejor?.rumbo ?? 0;
 }
 
-/// El disco bajo el auto es blanco en cualquier tema: el auto es negro. Por eso
-/// su anillo lleva siempre el tono de la línea para fondo claro.
-const Color _discoDelAuto = Color(0xFFFFFFFF);
-
 /// Un colectivo en servicio, para el mapa del pasajero, el del chofer y la
 /// consola de flota: un auto negro con su letrero amarillo, que gira hacia
 /// donde va.
 ///
-/// Con [linea], el anillo a sus pies es del color de su línea —el mismo de
-/// su recorrido en el mapa— y una etiqueta debajo dice cuál es ("10 T"). Sin
-/// línea, el anillo es el verde de "en servicio". [oscuro] es si el mapa lo es
-/// (ver `mapaOscuro`), para el tono de la etiqueta. [selected] es la unidad
-/// elegida en la consola de flota: se dibuja más grande.
+/// Con [linea], una etiqueta debajo dice cuál es ("10 T"), del color de su
+/// recorrido en el mapa. [oscuro] es si el mapa lo es (ver `mapaOscuro`), para
+/// el tono de la etiqueta. El propio ([isMe]) y el elegido en la consola de
+/// flota ([selected]) se dibujan más grandes.
 ///
 /// Con [conPatente], la etiqueta dice también quién es ("10 T · BBCC·12"): es
 /// para los choferes, que se reconocen entre ellos por la patente.
@@ -87,7 +81,6 @@ MapVehicle colectivoMarker(
   ColectivoActivo colectivo, {
   required bool isMe,
   required bool offline,
-  required Color primary,
   required AppLocalizations l10n,
   required bool oscuro,
   Recorrido? linea,
@@ -99,17 +92,7 @@ MapVehicle colectivoMarker(
     id: 'colectivo_${colectivo.uid}',
     point: LatLng(colectivo.latitud, colectivo.longitud),
     heading: rumboDeColectivo(colectivo),
-    icon: CarDisc(
-      ringColor: isMe
-          ? primary
-          // El verde del tema claro: es el que se lee sobre el disco blanco.
-          : linea == null
-          ? AppStatusColors.light.disponible
-          : LineColors.para(linea.colorValue, oscuro: false).color,
-      borderColor: _discoDelAuto,
-      diameter: isMe || selected ? 52 : 44,
-      tapTarget: AppSpacing.minTapTarget,
-    ),
+    scale: isMe || selected ? 1.2 : 1,
     tag: _etiqueta(colectivo, linea, oscuro: oscuro, conPatente: conPatente),
     // Sin señal se atenúa en vez de desaparecer: la unidad existe, pero su
     // posición puede estar desfasada (túnel, cerro sin cobertura).
@@ -133,13 +116,13 @@ LineBadge? _etiqueta(
   final patente = conPatente ? formatPatente(colectivo.idVehiculo) : '';
   if (linea == null) {
     if (patente.isEmpty) return null;
-    // Sin línea no hay color que mostrar: el verde de su anillo.
+    // Sin línea no hay color que mostrar: el verde de "en servicio".
     final verde = AppStatusColors.light.disponible;
     return LineBadge(
       text: patente,
       color: verde,
       textColor: AppStatusColors.onColorFor(verde),
-      borderColor: _discoDelAuto,
+      borderColor: const Color(0xFFFFFFFF),
     );
   }
   final insignia = insigniaDeLinea(

@@ -14,14 +14,6 @@ String roleLabel(UserRole role, AppLocalizations l10n) => switch (role) {
   UserRole.administrador => l10n.roleAdmin,
 };
 
-/// Qué hace el usuario con su rol, o `null` si no hay nada que contar: para el
-/// invitado, "Invitado" ya lo dice todo.
-String? roleSubtitle(UserRole role, AppLocalizations l10n) => switch (role) {
-  UserRole.invitado => null,
-  UserRole.colectivero => l10n.roleColectiveroSubtitle,
-  UserRole.administrador => l10n.roleAdminSubtitle,
-};
-
 /// Colores del avatar de la cuenta, en el menú lateral y en Preferencias.
 ///
 /// Es el amarillo del letrero del colectivo en ambos temas y para todos los

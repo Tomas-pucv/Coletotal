@@ -40,8 +40,8 @@ class MapVehicle {
   const MapVehicle({
     required this.id,
     required this.point,
-    required this.icon,
     this.heading = 0,
+    this.scale = 1,
     this.tag,
     this.opacity = 1,
     this.onTap,
@@ -51,11 +51,11 @@ class MapVehicle {
   final String id;
   final LatLng point;
 
-  /// El disco bajo el auto; su tamaño es también el del auto.
-  final CarDisc icon;
-
   /// Hacia dónde apunta, en grados desde el norte (en sentido horario).
   final double heading;
+
+  /// Cuánto se agranda, para destacarlo entre los demás.
+  final double scale;
 
   /// Etiqueta debajo del auto (su línea: "10 T"). No gira con él.
   final LineBadge? tag;

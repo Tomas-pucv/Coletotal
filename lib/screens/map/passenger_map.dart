@@ -221,7 +221,6 @@ class MapaPasajero extends StatelessWidget {
                 colectivo,
                 isMe: auth.isColectivero && colectivo.uid == auth.uid,
                 offline: colectivo.seemsOffline(ahora),
-                primary: scheme.primary,
                 l10n: l10n,
                 oscuro: oscuro,
                 linea: lineaDeColectivo(colectivo),

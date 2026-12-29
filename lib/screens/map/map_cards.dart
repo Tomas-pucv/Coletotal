@@ -92,24 +92,15 @@ class ColectivoSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                MetricChip(
-                  icon: Icons.circle,
-                  label: l10n.turnoOn,
-                  color: status.disponible,
-                ),
-                if (offline)
-                  MetricChip(
-                    icon: Icons.signal_cellular_off,
-                    label: l10n.colectivoNoSignal,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-              ],
-            ),
+            // Estar en servicio no se dice: si no, no se vería en el mapa.
+            if (offline) ...[
+              const SizedBox(height: AppSpacing.md),
+              MetricChip(
+                icon: Icons.signal_cellular_off,
+                label: l10n.colectivoNoSignal,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
             if (antiguedad != null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -232,8 +223,7 @@ class SenaCard extends StatelessWidget {
                     ),
                     if (elegida != null)
                       Text(
-                        '${l10n.hailHere} · '
-                        '${ambos ? l10n.hailBothWays : destinoTexto(elegida, l10n)}',
+                        ambos ? l10n.hailBothWays : destinoTexto(elegida, l10n),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -348,11 +338,13 @@ class TripCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      l10n.tripBoardHint,
+                      l10n.suggestWalkFromLine(
+                        formatDistance(viaje.metrosDesdeLinea, l10n),
+                      ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -390,21 +382,6 @@ class TripCard extends StatelessWidget {
                   color: scheme.tertiary,
                 ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.suggestWalkFromLine(
-              formatDistance(viaje.metrosDesdeLinea, l10n),
-            ),
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.tapToSeeBoarding,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.primary,
-              fontStyle: FontStyle.italic,
-            ),
           ),
         ],
       ),

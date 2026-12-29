@@ -264,9 +264,7 @@ class _TurnoScreenState extends State<TurnoScreen> {
         icon: const Icon(Icons.battery_alert_outlined),
         title: Text(l10n.turnoGuideTitle),
         scrollable: true,
-        content: Text(
-          '${l10n.turnoGuideIntro}\n\n$pasos\n\n${l10n.turnoGuideNote}',
-        ),
+        content: Text('${l10n.turnoGuideIntro}\n\n$pasos'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -664,7 +662,6 @@ class _TurnoScreenState extends State<TurnoScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.turnoEndConfirmTitle),
-        content: Text(l10n.turnoEndConfirmBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -1120,7 +1117,6 @@ class _MapaTurno extends StatelessWidget {
         final turno = TurnoService.instance;
         final recorridos = RecorridosService.instance;
         final l10n = AppLocalizations.of(context)!;
-        final scheme = Theme.of(context).colorScheme;
         final position = location.position;
         final ahora = telemetria.serverNow();
 
@@ -1175,7 +1171,6 @@ class _MapaTurno extends StatelessWidget {
                 c,
                 isMe: false,
                 offline: c.seemsOffline(ahora),
-                primary: scheme.primary,
                 l10n: l10n,
                 oscuro: oscuro,
                 linea: lineaDeColectivo(c),

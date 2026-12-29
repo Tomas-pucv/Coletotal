@@ -14,7 +14,6 @@ import 'package:taxi1/services/location_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
 import 'package:taxi1/services/recorridos_service.dart';
 import 'package:taxi1/services/route_service.dart';
-import 'package:taxi1/theme/app_colors.dart';
 import 'package:taxi1/theme/app_theme.dart';
 import 'package:taxi1/theme/line_colors.dart';
 import 'package:taxi1/utils/polyline.dart';
@@ -281,8 +280,8 @@ void main() {
     expect(find.textContaining('km de ti'), findsOneWidget);
   });
 
-  testWidgets('los colectivos son autos con el anillo del color de su línea '
-      'y su etiqueta', (tester) async {
+  testWidgets('los colectivos son autos con su línea y su color en la '
+      'etiqueta', (tester) async {
     FirebaseTelemetriaService.instance.debugSetColectivos([
       ColectivoActivo(
         uid: 'c1',
@@ -304,15 +303,14 @@ void main() {
 
     final conLinea = auto(tester, 'colectivo_c1');
     expect(conLinea.heading, 135);
+    expect(conLinea.tag?.text, '10 T');
     expect(
-      conLinea.icon.ringColor,
+      conLinea.tag?.color,
       LineColors.para(t.colorValue, oscuro: false).color,
     );
-    expect(conLinea.tag?.text, '10 T');
     expect(conLinea.onTap, isNotNull);
-    // Sin línea: el verde de "en servicio", sin etiqueta y hacia el norte.
+    // Sin línea: sin etiqueta y hacia el norte.
     final sinLinea = auto(tester, 'colectivo_sin_linea');
-    expect(sinLinea.icon.ringColor, AppStatusColors.light.disponible);
     expect(sinLinea.tag, isNull);
     expect(sinLinea.heading, 0);
     // Ya no son un marcador más.
@@ -346,6 +344,10 @@ void main() {
     expect(lineas.last.arrows, isTrue);
     expect(lineas.first.color, colores.tenue);
     expect(lineas.first.arrows, isFalse);
+
+    // La tarjeta dice hacia dónde va, sin instrucciones.
+    expect(find.textContaining('Hazle'), findsNothing);
+    expect(find.textContaining('Hacia Alto'), findsOneWidget);
 
     // Al cambiar de sentido en la tarjeta, cambia el que se resalta.
     await tester.tap(find.byTooltip('Tomarlo en el otro sentido'));

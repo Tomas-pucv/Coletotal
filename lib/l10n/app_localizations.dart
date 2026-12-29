@@ -199,28 +199,22 @@ abstract class AppLocalizations {
   /// **'Lejos'**
   String get far;
 
-  /// No description provided for @recentStops.
-  ///
-  /// In es, this message translates to:
-  /// **'Consultados recientemente'**
-  String get recentStops;
-
   /// No description provided for @locationOffMessage.
   ///
   /// In es, this message translates to:
-  /// **'Activa el GPS del teléfono para ver tu posición y las líneas cercanas.'**
+  /// **'El GPS está apagado.'**
   String get locationOffMessage;
 
   /// No description provided for @locationDeniedMessage.
   ///
   /// In es, this message translates to:
-  /// **'ColeTotal necesita acceso a tu ubicación para calcular rutas y mostrarte las líneas más cercanas.'**
+  /// **'ColeTotal no tiene acceso a tu ubicación.'**
   String get locationDeniedMessage;
 
   /// No description provided for @locationDisabledByPreference.
   ///
   /// In es, this message translates to:
-  /// **'Tienes el rastreo de ubicación desactivado en Preferencias.'**
+  /// **'La ubicación está desactivada en Preferencias.'**
   String get locationDisabledByPreference;
 
   /// No description provided for @openSettings.
@@ -247,12 +241,6 @@ abstract class AppLocalizations {
   /// **'Calles'**
   String get mapNormal;
 
-  /// No description provided for @mapNormalDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Mapa estándar'**
-  String get mapNormalDesc;
-
   /// No description provided for @satellite.
   ///
   /// In es, this message translates to:
@@ -262,7 +250,7 @@ abstract class AppLocalizations {
   /// No description provided for @satelliteDesc.
   ///
   /// In es, this message translates to:
-  /// **'Foto aérea · requiere conexión'**
+  /// **'Requiere internet'**
   String get satelliteDesc;
 
   /// No description provided for @sectionAppearance.
@@ -319,35 +307,17 @@ abstract class AppLocalizations {
   /// **'Tamaño de fuente'**
   String get fontSize;
 
-  /// No description provided for @fontSizePreviewHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Así se verán las líneas y recorridos'**
-  String get fontSizePreviewHint;
-
   /// No description provided for @compactMode.
   ///
   /// In es, this message translates to:
   /// **'Modo compacto'**
   String get compactMode;
 
-  /// No description provided for @compactModeDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Filas más juntas, cabe más en pantalla'**
-  String get compactModeDesc;
-
   /// No description provided for @animations.
   ///
   /// In es, this message translates to:
   /// **'Animaciones'**
   String get animations;
-
-  /// No description provided for @animationsDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Transiciones y pulso de los puntos de seña'**
-  String get animationsDesc;
 
   /// No description provided for @sectionPrivacy.
   ///
@@ -361,12 +331,6 @@ abstract class AppLocalizations {
   /// **'Rastreo de ubicación'**
   String get locationTracking;
 
-  /// No description provided for @locationTrackingDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Necesario para centrar el mapa y calcular rutas'**
-  String get locationTrackingDesc;
-
   /// No description provided for @disableTrackingTitle.
   ///
   /// In es, this message translates to:
@@ -376,7 +340,7 @@ abstract class AppLocalizations {
   /// No description provided for @disableTrackingMessage.
   ///
   /// In es, this message translates to:
-  /// **'¿Estás seguro? El mapa necesita tu ubicación para funcionar correctamente.'**
+  /// **'No verás tu posición en el mapa.'**
   String get disableTrackingMessage;
 
   /// No description provided for @cancel.
@@ -406,7 +370,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Líneas y recorridos de Transportes Serrano, Quilpué.'**
+  /// **'Transportes Serrano, Quilpué'**
   String get aboutSubtitle;
 
   /// No description provided for @errInvalidCoords.
@@ -511,18 +475,6 @@ abstract class AppLocalizations {
   /// **'Administrador'**
   String get roleAdmin;
 
-  /// No description provided for @roleColectiveroSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Transmites tu posición a la garita'**
-  String get roleColectiveroSubtitle;
-
-  /// No description provided for @roleAdminSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Gestionas los datos de la garita'**
-  String get roleAdminSubtitle;
-
   /// No description provided for @openMenu.
   ///
   /// In es, this message translates to:
@@ -568,7 +520,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutMessage.
   ///
   /// In es, this message translates to:
-  /// **'Volverás al modo invitado y dejarás de transmitir tu ubicación.'**
+  /// **'Dejarás de transmitir tu ubicación.'**
   String get signOutMessage;
 
   /// No description provided for @authLoginTitle.
@@ -582,12 +534,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Crear cuenta'**
   String get authRegisterTitle;
-
-  /// No description provided for @authRoleQuestion.
-  ///
-  /// In es, this message translates to:
-  /// **'¿Cómo vas a entrar?'**
-  String get authRoleQuestion;
 
   /// No description provided for @authPatente.
   ///
@@ -625,12 +571,6 @@ abstract class AppLocalizations {
   /// **'Nombre'**
   String get authName;
 
-  /// No description provided for @authNameHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Cómo quieres que te vean en la garita'**
-  String get authNameHint;
-
   /// No description provided for @authCodigo.
   ///
   /// In es, this message translates to:
@@ -640,7 +580,7 @@ abstract class AppLocalizations {
   /// No description provided for @authCodigoHelp.
   ///
   /// In es, this message translates to:
-  /// **'Te lo entrega el administrador de tu garita.'**
+  /// **'Pídelo en tu garita.'**
   String get authCodigoHelp;
 
   /// No description provided for @authCodigoChecking.
@@ -658,7 +598,7 @@ abstract class AppLocalizations {
   /// No description provided for @authCodigoInvalid.
   ///
   /// In es, this message translates to:
-  /// **'Ese código no existe, no está habilitado o no corresponde a este rol.'**
+  /// **'Código inválido o de otro rol.'**
   String get authCodigoInvalid;
 
   /// No description provided for @authSubmitLogin.
@@ -718,7 +658,7 @@ abstract class AppLocalizations {
   /// No description provided for @authEmailHelp.
   ///
   /// In es, this message translates to:
-  /// **'Con él entras y recuperas tu contraseña. Usa uno que puedas abrir.'**
+  /// **'Sirve para recuperar tu contraseña.'**
   String get authEmailHelp;
 
   /// No description provided for @authEmailOrPatente.
@@ -754,7 +694,7 @@ abstract class AppLocalizations {
   /// No description provided for @authSlotHelp.
   ///
   /// In es, this message translates to:
-  /// **'Si varios conductores usan el mismo auto, cada uno entra con su número y su propia contraseña.'**
+  /// **'Si comparten el auto, cada uno usa su número.'**
   String get authSlotHelp;
 
   /// No description provided for @codesTitle.
@@ -763,28 +703,16 @@ abstract class AppLocalizations {
   /// **'Códigos de garita'**
   String get codesTitle;
 
-  /// No description provided for @codesDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Crea, activa o desactiva códigos para inscribir conductores y administradores'**
-  String get codesDesc;
-
   /// No description provided for @codesEmptyTitle.
   ///
   /// In es, this message translates to:
   /// **'Sin códigos de acceso'**
   String get codesEmptyTitle;
 
-  /// No description provided for @codesEmptyBody.
-  ///
-  /// In es, this message translates to:
-  /// **'Crea un código de conductor o de administrador para inscribir usuarios en tu garita.'**
-  String get codesEmptyBody;
-
   /// No description provided for @codesNotice.
   ///
   /// In es, this message translates to:
-  /// **'Comparte el código de conductor sólo con los conductores de tu línea. Si un código se filtra, apágalo aquí y crea uno nuevo.'**
+  /// **'Si un código se filtra, apágalo y crea otro.'**
   String get codesNotice;
 
   /// No description provided for @codeNew.
@@ -880,7 +808,7 @@ abstract class AppLocalizations {
   /// No description provided for @codeDeleteBody.
   ///
   /// In es, this message translates to:
-  /// **'Se eliminará el código «{codigo}». Quienes ya se registraron conservan su cuenta, pero nadie más podrá inscribirse con él.'**
+  /// **'Nadie más podrá registrarse con «{codigo}». Las cuentas ya creadas siguen igual.'**
   String codeDeleteBody(String codigo);
 
   /// No description provided for @routeLineLabel.
@@ -940,7 +868,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeStreetNotFound.
   ///
   /// In es, this message translates to:
-  /// **'No se encontró la calle «{calle}» en Quilpué: quedó fuera del trazado automático.'**
+  /// **'No se encontró «{calle}»: quedó fuera del trazado.'**
   String routeStreetNotFound(String calle);
 
   /// No description provided for @routeStreetsAdded.
@@ -964,7 +892,7 @@ abstract class AppLocalizations {
   /// No description provided for @routePasteBody.
   ///
   /// In es, this message translates to:
-  /// **'Pega las calles de la cartola oficial del MTT, separadas por punto y coma o en líneas distintas.'**
+  /// **'Separa las calles con punto y coma o en líneas distintas.'**
   String get routePasteBody;
 
   /// No description provided for @routePasteHint.
@@ -985,12 +913,6 @@ abstract class AppLocalizations {
   /// **'Recuperar contraseña'**
   String get recoverTitle;
 
-  /// No description provided for @recoverIntro.
-  ///
-  /// In es, this message translates to:
-  /// **'Te enviaremos un enlace para elegir una contraseña nueva.'**
-  String get recoverIntro;
-
   /// No description provided for @recoverSend.
   ///
   /// In es, this message translates to:
@@ -1006,7 +928,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoverSent.
   ///
   /// In es, this message translates to:
-  /// **'Si hay una cuenta con {correo}, en unos minutos te llegará el enlace. Revisa también el correo no deseado.'**
+  /// **'Si hay una cuenta con {correo}, te llegará un enlace. Revisa también el correo no deseado.'**
   String recoverSent(String correo);
 
   /// No description provided for @recoverPatenteTitle.
@@ -1018,7 +940,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoverPatenteBody.
   ///
   /// In es, this message translates to:
-  /// **'Esa cuenta no tiene un correo al que escribirte. Pide en tu garita un código nuevo y regístrate otra vez, ahora con tu correo.'**
+  /// **'Pide un código nuevo en tu garita y regístrate otra vez con tu correo.'**
   String get recoverPatenteBody;
 
   /// No description provided for @addEmailTitle.
@@ -1030,7 +952,7 @@ abstract class AppLocalizations {
   /// No description provided for @addEmailIntro.
   ///
   /// In es, this message translates to:
-  /// **'Si algún día olvidas tu contraseña, podrás recuperarla con él. Los pasajeros y la garita no lo ven.'**
+  /// **'Para recuperar tu contraseña. Ni los pasajeros ni la garita lo ven.'**
   String get addEmailIntro;
 
   /// No description provided for @addEmailCurrentPassword.
@@ -1054,7 +976,7 @@ abstract class AppLocalizations {
   /// No description provided for @addEmailInShift.
   ///
   /// In es, this message translates to:
-  /// **'Termina tu turno para agregar el correo: al confirmarlo se cierra tu sesión.'**
+  /// **'Termina tu turno para agregar el correo.'**
   String get addEmailInShift;
 
   /// No description provided for @addEmailSentTitle.
@@ -1066,13 +988,13 @@ abstract class AppLocalizations {
   /// No description provided for @addEmailSentBody.
   ///
   /// In es, this message translates to:
-  /// **'Abre el enlace para confirmarlo. Desde entonces entras con tu correo, ya no con la patente. La contraseña es la misma.'**
+  /// **'Abre el enlace para confirmarlo. Después entras con tu correo, no con la patente.'**
   String get addEmailSentBody;
 
   /// No description provided for @addEmailSentWarning.
   ///
   /// In es, this message translates to:
-  /// **'Ábrelo antes de tu próximo turno, no durante: al confirmarlo se cierra tu sesión y tu auto deja de verse en el mapa.'**
+  /// **'No lo abras durante un turno: se cierra tu sesión.'**
   String get addEmailSentWarning;
 
   /// No description provided for @addEmailConfirmed.
@@ -1110,12 +1032,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Hola, {nombre}'**
   String authWelcome(String nombre);
-
-  /// No description provided for @authGuestHint.
-  ///
-  /// In es, this message translates to:
-  /// **'El invitado no necesita cuenta: cierra esta pantalla y sigue usando el mapa.'**
-  String get authGuestHint;
 
   /// No description provided for @errAuthCredentials.
   ///
@@ -1213,42 +1129,6 @@ abstract class AppLocalizations {
   /// **'Terminar turno'**
   String get turnoEnd;
 
-  /// No description provided for @capacityAvailable.
-  ///
-  /// In es, this message translates to:
-  /// **'Disponible'**
-  String get capacityAvailable;
-
-  /// No description provided for @capacityHalf.
-  ///
-  /// In es, this message translates to:
-  /// **'Medio lleno'**
-  String get capacityHalf;
-
-  /// No description provided for @capacityFull.
-  ///
-  /// In es, this message translates to:
-  /// **'Lleno'**
-  String get capacityFull;
-
-  /// No description provided for @capacityAvailableLong.
-  ///
-  /// In es, this message translates to:
-  /// **'Disponible (con asientos)'**
-  String get capacityAvailableLong;
-
-  /// No description provided for @capacityHalfLong.
-  ///
-  /// In es, this message translates to:
-  /// **'Medio lleno (pocos cupos)'**
-  String get capacityHalfLong;
-
-  /// No description provided for @capacityFullLong.
-  ///
-  /// In es, this message translates to:
-  /// **'Lleno (sin cupos)'**
-  String get capacityFullLong;
-
   /// No description provided for @colectivoTitle.
   ///
   /// In es, this message translates to:
@@ -1282,13 +1162,13 @@ abstract class AppLocalizations {
   /// No description provided for @turnoIssueTracking.
   ///
   /// In es, this message translates to:
-  /// **'Tienes el rastreo de ubicación desactivado en Preferencias. Actívalo para poder iniciar tu turno.'**
+  /// **'Activa el rastreo de ubicación en Preferencias para iniciar tu turno.'**
   String get turnoIssueTracking;
 
   /// No description provided for @turnoIssueInactive.
   ///
   /// In es, this message translates to:
-  /// **'Tu cuenta está deshabilitada por la garita. Habla con el administrador.'**
+  /// **'Tu cuenta está deshabilitada. Habla con tu garita.'**
   String get turnoIssueInactive;
 
   /// No description provided for @turnoIssueLocation.
@@ -1312,25 +1192,25 @@ abstract class AppLocalizations {
   /// No description provided for @turnoNotificationTitle.
   ///
   /// In es, this message translates to:
-  /// **'ColeTotal — en servicio'**
+  /// **'ColeTotal: en servicio'**
   String get turnoNotificationTitle;
 
   /// No description provided for @turnoNotificationText.
   ///
   /// In es, this message translates to:
-  /// **'Transmitiendo tu posición a los pasajeros'**
+  /// **'Transmitiendo tu posición'**
   String get turnoNotificationText;
 
   /// No description provided for @turnoNotificationNoGps.
   ///
   /// In es, this message translates to:
-  /// **'Sin GPS: los pasajeros te ven donde estabas'**
+  /// **'Sin GPS. Buscando la señal…'**
   String get turnoNotificationNoGps;
 
   /// No description provided for @turnoOffline.
   ///
   /// In es, this message translates to:
-  /// **'Sin señal: tu posición se enviará apenas vuelva la conexión.'**
+  /// **'Sin conexión. Se retoma sola al volver la señal.'**
   String get turnoOffline;
 
   /// No description provided for @turnoRoute.
@@ -1381,12 +1261,6 @@ abstract class AppLocalizations {
   /// **'¿Terminar el turno?'**
   String get turnoEndConfirmTitle;
 
-  /// No description provided for @turnoEndConfirmBody.
-  ///
-  /// In es, this message translates to:
-  /// **'Los pasajeros dejarán de ver tu colectivo en el mapa.'**
-  String get turnoEndConfirmBody;
-
   /// No description provided for @turnoConsentTitle.
   ///
   /// In es, this message translates to:
@@ -1414,7 +1288,7 @@ abstract class AppLocalizations {
   /// No description provided for @turnoGuideIntro.
   ///
   /// In es, this message translates to:
-  /// **'Este teléfono puede cerrar la app o cortarle la conexión con la pantalla bloqueada, y los pasajeros dejan de ver tu colectivo.'**
+  /// **'Con la pantalla bloqueada, este teléfono puede cerrar la app.'**
   String get turnoGuideIntro;
 
   /// No description provided for @turnoGuideXiaomi.
@@ -1459,12 +1333,6 @@ abstract class AppLocalizations {
   /// **'Abre los ajustes de ColeTotal, entra a «Batería» y elige la opción sin restricciones.'**
   String get turnoGuideGeneral;
 
-  /// No description provided for @turnoGuideNote.
-  ///
-  /// In es, this message translates to:
-  /// **'Los nombres pueden cambiar según el modelo.'**
-  String get turnoGuideNote;
-
   /// No description provided for @turnoGuideOpen.
   ///
   /// In es, this message translates to:
@@ -1486,13 +1354,13 @@ abstract class AppLocalizations {
   /// No description provided for @turnoNoGps.
   ///
   /// In es, this message translates to:
-  /// **'Sin GPS: los pasajeros te ven donde estabas. Buscando la señal…'**
+  /// **'Sin GPS. Buscando la señal…'**
   String get turnoNoGps;
 
   /// No description provided for @turnoGpsOff.
   ///
   /// In es, this message translates to:
-  /// **'El GPS está apagado. Enciéndelo para que los pasajeros te vean.'**
+  /// **'El GPS está apagado. Enciéndelo.'**
   String get turnoGpsOff;
 
   /// No description provided for @turnoCutTitle.
@@ -1504,7 +1372,7 @@ abstract class AppLocalizations {
   /// No description provided for @turnoCutBody.
   ///
   /// In es, this message translates to:
-  /// **'Los pasajeros ya no ven tu colectivo. ¿Quieres seguir transmitiendo?'**
+  /// **'Los pasajeros ya no te ven.'**
   String get turnoCutBody;
 
   /// No description provided for @turnoCutMemory.
@@ -1585,24 +1453,6 @@ abstract class AppLocalizations {
   /// **'Líneas activas'**
   String get adminMetricRoutes;
 
-  /// No description provided for @adminRoutesDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Dibuja la ida y la vuelta de cada línea'**
-  String get adminRoutesDesc;
-
-  /// No description provided for @adminDriversDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Habilita o deshabilita a tus conductores'**
-  String get adminDriversDesc;
-
-  /// No description provided for @adminFleetDesc.
-  ///
-  /// In es, this message translates to:
-  /// **'Dónde está cada unidad ahora mismo'**
-  String get adminFleetDesc;
-
   /// No description provided for @adminSectionData.
   ///
   /// In es, this message translates to:
@@ -1618,20 +1468,14 @@ abstract class AppLocalizations {
   /// No description provided for @savedOffline.
   ///
   /// In es, this message translates to:
-  /// **'Guardado sin conexión: se sincronizará al recuperar la señal.'**
+  /// **'Guardado. Se subirá al volver la conexión.'**
   String get savedOffline;
 
   /// No description provided for @fleetEmpty.
   ///
   /// In es, this message translates to:
-  /// **'Ninguna unidad en servicio ahora mismo.'**
+  /// **'Ninguna unidad en servicio.'**
   String get fleetEmpty;
-
-  /// No description provided for @fleetEmptyHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Aparecerán aquí en cuanto un conductor inicie su turno.'**
-  String get fleetEmptyHint;
 
   /// No description provided for @fleetSeenNow.
   ///
@@ -1711,22 +1555,16 @@ abstract class AppLocalizations {
   /// **'Se eliminará {nombre}, con su ida y su vuelta.'**
   String routeDeleteMessage(String nombre);
 
-  /// No description provided for @routeTraceHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Mantén presionado el mapa para marcar el recorrido punto por punto. La app lo ajusta a las calles y a sus sentidos de tránsito.'**
-  String get routeTraceHint;
-
   /// No description provided for @driversEmpty.
   ///
   /// In es, this message translates to:
-  /// **'Todavía no hay conductores registrados en tu garita.'**
+  /// **'Todavía no hay conductores.'**
   String get driversEmpty;
 
   /// No description provided for @driversEmptyHint.
   ///
   /// In es, this message translates to:
-  /// **'Entrégales el código de garita para que se registren.'**
+  /// **'Dales el código de garita para que se registren.'**
   String get driversEmptyHint;
 
   /// No description provided for @driverInService.
@@ -1735,16 +1573,10 @@ abstract class AppLocalizations {
   /// **'En servicio'**
   String get driverInService;
 
-  /// No description provided for @driverEnableHelp.
-  ///
-  /// In es, this message translates to:
-  /// **'Un conductor deshabilitado no puede iniciar turno ni transmitir su posición.'**
-  String get driverEnableHelp;
-
   /// No description provided for @driversPasswordHelp.
   ///
   /// In es, this message translates to:
-  /// **'Un conductor con correo recupera su contraseña desde «¿Olvidaste tu contraseña?», al iniciar sesión. Si entra con su patente y la perdió, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.'**
+  /// **'Si alguien que entra con patente olvida su contraseña, deshabilita su cuenta y dale un código nuevo.'**
   String get driversPasswordHelp;
 
   /// No description provided for @driverSaved.
@@ -1795,34 +1627,22 @@ abstract class AppLocalizations {
   /// **'Cómo llegar en colectivo'**
   String get suggestTitle;
 
-  /// No description provided for @suggestSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Ordenadas por lo que caminas en total'**
-  String get suggestSubtitle;
-
-  /// No description provided for @suggestTakeLine.
-  ///
-  /// In es, this message translates to:
-  /// **'Toma {linea} ({sentido})'**
-  String suggestTakeLine(String linea, String sentido);
-
   /// No description provided for @suggestTotal.
   ///
   /// In es, this message translates to:
-  /// **'{d} a pie en total'**
+  /// **'{d} a pie'**
   String suggestTotal(String d);
 
   /// No description provided for @suggestEmpty.
   ///
   /// In es, this message translates to:
-  /// **'Ninguna línea pasa cerca de ti y de tu destino a la vez.'**
+  /// **'Ninguna línea pasa cerca de ti y de tu destino.'**
   String get suggestEmpty;
 
   /// No description provided for @suggestLocationNeeded.
   ///
   /// In es, this message translates to:
-  /// **'Necesitamos tu ubicación para recomendarte una línea.'**
+  /// **'Activa tu ubicación para ver qué línea tomar.'**
   String get suggestLocationNeeded;
 
   /// No description provided for @sentidoIda.
@@ -1840,7 +1660,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeActiveDesc.
   ///
   /// In es, this message translates to:
-  /// **'La ven los pasajeros y la pueden elegir los conductores'**
+  /// **'Visible para pasajeros y conductores'**
   String get routeActiveDesc;
 
   /// No description provided for @routeInactive.
@@ -1870,7 +1690,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeAddPointHint.
   ///
   /// In es, this message translates to:
-  /// **'Mantén presionado el mapa para agregar el siguiente punto'**
+  /// **'Mantén presionado el mapa para agregar un punto'**
   String get routeAddPointHint;
 
   /// No description provided for @routeUndoPoint.
@@ -1942,7 +1762,7 @@ abstract class AppLocalizations {
   /// No description provided for @linesNoMatch.
   ///
   /// In es, this message translates to:
-  /// **'Ninguna línea coincide con tu búsqueda.'**
+  /// **'Sin resultados.'**
   String get linesNoMatch;
 
   /// No description provided for @linesPassesAt.
@@ -1966,19 +1786,19 @@ abstract class AppLocalizations {
   /// No description provided for @suggestWalkToLine.
   ///
   /// In es, this message translates to:
-  /// **'Camina {d} hasta la línea'**
+  /// **'{d} hasta la línea'**
   String suggestWalkToLine(String d);
 
   /// No description provided for @suggestRide.
   ///
   /// In es, this message translates to:
-  /// **'Viaja {d} en colectivo'**
-  String suggestRide(String d);
+  /// **'{sentido} · {d} en colectivo'**
+  String suggestRide(String sentido, String d);
 
   /// No description provided for @suggestWalkFromLine.
   ///
   /// In es, this message translates to:
-  /// **'Bájate a {d} de tu destino'**
+  /// **'Te deja a {d} de tu destino'**
   String suggestWalkFromLine(String d);
 
   /// No description provided for @boardHere.
@@ -1992,12 +1812,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Bájate aquí'**
   String get alightHere;
-
-  /// No description provided for @tripBoardHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Hazle la seña al colectivo en el punto marcado'**
-  String get tripBoardHint;
 
   /// No description provided for @hailHere.
   ///
@@ -2023,12 +1837,6 @@ abstract class AppLocalizations {
   /// **'Ida y regreso'**
   String get hailBothWays;
 
-  /// No description provided for @hailLineTitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Línea {linea}'**
-  String hailLineTitle(String linea);
-
   /// No description provided for @hailSwitch.
   ///
   /// In es, this message translates to:
@@ -2040,12 +1848,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Centro'**
   String get terminalCenter;
-
-  /// No description provided for @tapToSeeBoarding.
-  ///
-  /// In es, this message translates to:
-  /// **'Tocar para ver dónde subir'**
-  String get tapToSeeBoarding;
 
   /// No description provided for @routePointRemoved.
   ///

@@ -82,14 +82,6 @@ class _SuggestionsSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            if (suggestions.isNotEmpty)
-              Text(
-                l10n.suggestSubtitle,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
             const SizedBox(height: AppSpacing.md),
             if (suggestions.isEmpty)
               Padding(
@@ -190,9 +182,10 @@ class _SuggestionCard extends StatelessWidget {
               _Leg(
                 icon: Icons.directions_car,
                 color: LineColors.of(context, linea).color,
-                text:
-                    '${l10n.suggestTakeLine(linea.nombre, sentidoLabel(suggestion.sentido, l10n).toLowerCase())}'
-                    ' · ${l10n.suggestRide(formatDistance(suggestion.metrosEnColectivo, l10n))}',
+                text: l10n.suggestRide(
+                  sentidoLabel(suggestion.sentido, l10n),
+                  formatDistance(suggestion.metrosEnColectivo, l10n),
+                ),
                 destacado: destacado,
               ),
               _Leg(

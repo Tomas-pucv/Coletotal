@@ -93,7 +93,9 @@ class _AppDrawerState extends State<AppDrawer> {
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.logout),
         title: Text(l10n.signOut),
-        content: Text(l10n.signOutMessage),
+        content: TurnoService.instance.enTurno
+            ? Text(l10n.signOutMessage)
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -221,7 +223,6 @@ class _AccountHeader extends StatelessWidget {
     final badge = roleBadgeColors(role, scheme);
     final isGuest = role == UserRole.invitado;
     final avatar = accountAvatarColors(scheme);
-    final subtitle = roleSubtitle(role, l10n);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -295,18 +296,6 @@ class _AccountHeader extends StatelessWidget {
               ),
             ],
           ),
-          // A todo el ancho y no al lado del avatar: ahí no cabía y la última
-          // palabra quedaba sola en una segunda línea.
-          if (subtitle != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-
           // El invitado no tiene nada que gestionar en el menú, así que la
           // cabecera es justamente el lugar donde ofrecerle entrar: es lo
           // primero que ve al abrirlo. Uno debajo del otro y a lo ancho: lado

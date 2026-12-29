@@ -58,45 +58,11 @@ void main() {
     });
   });
 
-  group('CarDisc', () {
-    CarDisc disco({Color anillo = Colors.green, double diametro = 44}) =>
-        CarDisc(
-          ringColor: anillo,
-          borderColor: Colors.white,
-          diameter: diametro,
-          tapTarget: 48,
-        );
-
-    test('los autos de la misma línea comparten el disco', () {
-      expect(disco().key, disco().key);
-      expect(disco().key, isNot(disco(anillo: Colors.red).key));
-      expect(disco().key, isNot(disco(diametro: 52).key));
-    });
-
-    test('conserva el área táctil, y el disco más grande no queda cortado', () {
-      expect(disco().extent, 48);
-      expect(disco(diametro: 52).extent, greaterThan(52));
-    });
-
-    test('un disco más grande lleva un auto más grande', () {
-      expect(disco().scale, 1);
-      expect(disco(diametro: 52).scale, greaterThan(1));
-    });
-
-    testWidgets('la imagen es cuadrada, con el disco al centro', (
-      tester,
-    ) async {
-      await tester.runAsync(() async {
-        final png = await disco().toPng(3);
-        final codec = await ui.instantiateImageCodec(png);
-        final imagen = (await codec.getNextFrame()).image;
-        expect((imagen.width, imagen.height), (144, 144));
-        imagen.dispose();
-      });
-    });
-  });
-
   group('CarSprite', () {
+    test('se puede tocar aunque el auto se vea angosto', () {
+      expect(CarSprite.size, greaterThanOrEqualTo(48));
+    });
+
     int cuadro(double heading, {double bearing = 0, double tilt = 0}) =>
         CarSprite.para(heading: heading, bearing: bearing, tilt: tilt).frame;
 
@@ -138,18 +104,28 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() async {
+        const lado = 180; // 60 px a densidad 3.
         final vistos = <int>{};
         for (final auto in CarSprite.all) {
           final codec = await ui.instantiateImageCodec(await auto.toPng(3));
           final imagen = (await codec.getNextFrame()).image;
-          expect((imagen.width, imagen.height), (168, 168));
+          expect((imagen.width, imagen.height), (lado, lado));
           final datos = (await imagen.toByteData())!.buffer.asUint8List();
           imagen.dispose();
           vistos.add(Object.hashAll(datos));
-          int alfa(int x, int y) => datos[(y * 168 + x) * 4 + 3];
-          expect(alfa(84, 84), 255, reason: 'cuadro ${auto.frame}');
-          for (var k = 0; k < 168; k++) {
-            for (final (x, y) in [(k, 0), (k, 167), (0, k), (167, k)]) {
+          int alfa(int x, int y) => datos[(y * lado + x) * 4 + 3];
+          expect(
+            alfa(lado ~/ 2, lado ~/ 2),
+            255,
+            reason: 'cuadro ${auto.frame}',
+          );
+          for (var k = 0; k < lado; k++) {
+            for (final (x, y) in [
+              (k, 0),
+              (k, lado - 1),
+              (0, k),
+              (lado - 1, k),
+            ]) {
               expect(alfa(x, y), 0, reason: 'cuadro ${auto.frame} en $x,$y');
             }
           }

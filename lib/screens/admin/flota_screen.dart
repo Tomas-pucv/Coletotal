@@ -199,16 +199,15 @@ class _FlotaScreenState extends State<FlotaScreen> {
                     if (linea != null)
                       ...recorridoLines(linea, oscuro: oscuro, arrows: true),
                   ],
-                  // Los mismos autos que ve el pasajero: el anillo y la
-                  // etiqueta dicen qué variante cubre cada unidad, y la
-                  // elegida va más grande. Sin señal reciente se atenúan.
+                  // Los mismos autos que ve el pasajero: la etiqueta dice qué
+                  // variante cubre cada unidad, y la elegida va más grande.
+                  // Sin señal reciente se atenúan.
                   vehicles: [
                     for (final unidad in unidades)
                       colectivoMarker(
                         unidad,
                         isMe: false,
                         offline: unidad.seemsOffline(ahora),
-                        primary: theme.colorScheme.primary,
                         l10n: l10n,
                         oscuro: oscuro,
                         linea: lineaDeColectivo(unidad),
@@ -240,7 +239,6 @@ class _FlotaScreenState extends State<FlotaScreen> {
                       ? StatusMessageView(
                           icon: Icons.local_taxi_outlined,
                           title: l10n.fleetEmpty,
-                          message: l10n.fleetEmptyHint,
                         )
                       : const LoadingView())
                 : ListView.separated(

@@ -65,19 +65,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get far => 'Lejos';
 
   @override
-  String get recentStops => 'Consultados recientemente';
-
-  @override
-  String get locationOffMessage =>
-      'Activa el GPS del teléfono para ver tu posición y las líneas cercanas.';
+  String get locationOffMessage => 'El GPS está apagado.';
 
   @override
   String get locationDeniedMessage =>
-      'ColeTotal necesita acceso a tu ubicación para calcular rutas y mostrarte las líneas más cercanas.';
+      'ColeTotal no tiene acceso a tu ubicación.';
 
   @override
   String get locationDisabledByPreference =>
-      'Tienes el rastreo de ubicación desactivado en Preferencias.';
+      'La ubicación está desactivada en Preferencias.';
 
   @override
   String get openSettings => 'Abrir ajustes';
@@ -92,13 +88,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mapNormal => 'Calles';
 
   @override
-  String get mapNormalDesc => 'Mapa estándar';
-
-  @override
   String get satellite => 'Satélite';
 
   @override
-  String get satelliteDesc => 'Foto aérea · requiere conexión';
+  String get satelliteDesc => 'Requiere internet';
 
   @override
   String get sectionAppearance => 'Apariencia';
@@ -128,19 +121,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fontSize => 'Tamaño de fuente';
 
   @override
-  String get fontSizePreviewHint => 'Así se verán las líneas y recorridos';
-
-  @override
   String get compactMode => 'Modo compacto';
 
   @override
-  String get compactModeDesc => 'Filas más juntas, cabe más en pantalla';
-
-  @override
   String get animations => 'Animaciones';
-
-  @override
-  String get animationsDesc => 'Transiciones y pulso de los puntos de seña';
 
   @override
   String get sectionPrivacy => 'Privacidad';
@@ -149,15 +133,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get locationTracking => 'Rastreo de ubicación';
 
   @override
-  String get locationTrackingDesc =>
-      'Necesario para centrar el mapa y calcular rutas';
-
-  @override
   String get disableTrackingTitle => 'Deshabilitar rastreo';
 
   @override
-  String get disableTrackingMessage =>
-      '¿Estás seguro? El mapa necesita tu ubicación para funcionar correctamente.';
+  String get disableTrackingMessage => 'No verás tu posición en el mapa.';
 
   @override
   String get cancel => 'Cancelar';
@@ -174,8 +153,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get aboutSubtitle =>
-      'Líneas y recorridos de Transportes Serrano, Quilpué.';
+  String get aboutSubtitle => 'Transportes Serrano, Quilpué';
 
   @override
   String get errInvalidCoords =>
@@ -240,12 +218,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get roleAdmin => 'Administrador';
 
   @override
-  String get roleColectiveroSubtitle => 'Transmites tu posición a la garita';
-
-  @override
-  String get roleAdminSubtitle => 'Gestionas los datos de la garita';
-
-  @override
   String get openMenu => 'Abrir menú';
 
   @override
@@ -267,17 +239,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signOutShort => 'Salir';
 
   @override
-  String get signOutMessage =>
-      'Volverás al modo invitado y dejarás de transmitir tu ubicación.';
+  String get signOutMessage => 'Dejarás de transmitir tu ubicación.';
 
   @override
   String get authLoginTitle => 'Iniciar sesión';
 
   @override
   String get authRegisterTitle => 'Crear cuenta';
-
-  @override
-  String get authRoleQuestion => '¿Cómo vas a entrar?';
 
   @override
   String get authPatente => 'Patente';
@@ -298,13 +266,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authName => 'Nombre';
 
   @override
-  String get authNameHint => 'Cómo quieres que te vean en la garita';
-
-  @override
   String get authCodigo => 'Código de garita';
 
   @override
-  String get authCodigoHelp => 'Te lo entrega el administrador de tu garita.';
+  String get authCodigoHelp => 'Pídelo en tu garita.';
 
   @override
   String get authCodigoChecking => 'Comprobando código…';
@@ -315,8 +280,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get authCodigoInvalid =>
-      'Ese código no existe, no está habilitado o no corresponde a este rol.';
+  String get authCodigoInvalid => 'Código inválido o de otro rol.';
 
   @override
   String get authSubmitLogin => 'Entrar';
@@ -347,8 +311,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authPasswordMismatch => 'Las contraseñas no coinciden.';
 
   @override
-  String get authEmailHelp =>
-      'Con él entras y recuperas tu contraseña. Usa uno que puedas abrir.';
+  String get authEmailHelp => 'Sirve para recuperar tu contraseña.';
 
   @override
   String get authEmailOrPatente => 'Correo o patente';
@@ -369,26 +332,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get authSlotHelp =>
-      'Si varios conductores usan el mismo auto, cada uno entra con su número y su propia contraseña.';
+  String get authSlotHelp => 'Si comparten el auto, cada uno usa su número.';
 
   @override
   String get codesTitle => 'Códigos de garita';
 
   @override
-  String get codesDesc =>
-      'Crea, activa o desactiva códigos para inscribir conductores y administradores';
-
-  @override
   String get codesEmptyTitle => 'Sin códigos de acceso';
 
   @override
-  String get codesEmptyBody =>
-      'Crea un código de conductor o de administrador para inscribir usuarios en tu garita.';
-
-  @override
-  String get codesNotice =>
-      'Comparte el código de conductor sólo con los conductores de tu línea. Si un código se filtra, apágalo aquí y crea uno nuevo.';
+  String get codesNotice => 'Si un código se filtra, apágalo y crea otro.';
 
   @override
   String get codeNew => 'Nuevo código';
@@ -446,7 +399,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String codeDeleteBody(String codigo) {
-    return 'Se eliminará el código «$codigo». Quienes ya se registraron conservan su cuenta, pero nadie más podrá inscribirse con él.';
+    return 'Nadie más podrá registrarse con «$codigo». Las cuentas ya creadas siguen igual.';
   }
 
   @override
@@ -481,7 +434,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String routeStreetNotFound(String calle) {
-    return 'No se encontró la calle «$calle» en Quilpué: quedó fuera del trazado automático.';
+    return 'No se encontró «$calle»: quedó fuera del trazado.';
   }
 
   @override
@@ -505,7 +458,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get routePasteBody =>
-      'Pega las calles de la cartola oficial del MTT, separadas por punto y coma o en líneas distintas.';
+      'Separa las calles con punto y coma o en líneas distintas.';
 
   @override
   String get routePasteHint => 'SERRANO; COVADONGA; SAN MARTIN; BAQUEDANO; ...';
@@ -517,10 +470,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoverTitle => 'Recuperar contraseña';
 
   @override
-  String get recoverIntro =>
-      'Te enviaremos un enlace para elegir una contraseña nueva.';
-
-  @override
   String get recoverSend => 'Enviar enlace';
 
   @override
@@ -528,7 +477,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recoverSent(String correo) {
-    return 'Si hay una cuenta con $correo, en unos minutos te llegará el enlace. Revisa también el correo no deseado.';
+    return 'Si hay una cuenta con $correo, te llegará un enlace. Revisa también el correo no deseado.';
   }
 
   @override
@@ -536,14 +485,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recoverPatenteBody =>
-      'Esa cuenta no tiene un correo al que escribirte. Pide en tu garita un código nuevo y regístrate otra vez, ahora con tu correo.';
+      'Pide un código nuevo en tu garita y regístrate otra vez con tu correo.';
 
   @override
   String get addEmailTitle => 'Agrega tu correo';
 
   @override
   String get addEmailIntro =>
-      'Si algún día olvidas tu contraseña, podrás recuperarla con él. Los pasajeros y la garita no lo ven.';
+      'Para recuperar tu contraseña. Ni los pasajeros ni la garita lo ven.';
 
   @override
   String get addEmailCurrentPassword => 'Tu contraseña actual';
@@ -555,8 +504,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addEmailSend => 'Enviar enlace de confirmación';
 
   @override
-  String get addEmailInShift =>
-      'Termina tu turno para agregar el correo: al confirmarlo se cierra tu sesión.';
+  String get addEmailInShift => 'Termina tu turno para agregar el correo.';
 
   @override
   String addEmailSentTitle(String correo) {
@@ -565,11 +513,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get addEmailSentBody =>
-      'Abre el enlace para confirmarlo. Desde entonces entras con tu correo, ya no con la patente. La contraseña es la misma.';
+      'Abre el enlace para confirmarlo. Después entras con tu correo, no con la patente.';
 
   @override
   String get addEmailSentWarning =>
-      'Ábrelo antes de tu próximo turno, no durante: al confirmarlo se cierra tu sesión y tu auto deja de verse en el mapa.';
+      'No lo abras durante un turno: se cierra tu sesión.';
 
   @override
   String addEmailConfirmed(String correo) {
@@ -592,10 +540,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String authWelcome(String nombre) {
     return 'Hola, $nombre';
   }
-
-  @override
-  String get authGuestHint =>
-      'El invitado no necesita cuenta: cierra esta pantalla y sigue usando el mapa.';
 
   @override
   String get errAuthCredentials =>
@@ -653,24 +597,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnoEnd => 'Terminar turno';
 
   @override
-  String get capacityAvailable => 'Disponible';
-
-  @override
-  String get capacityHalf => 'Medio lleno';
-
-  @override
-  String get capacityFull => 'Lleno';
-
-  @override
-  String get capacityAvailableLong => 'Disponible (con asientos)';
-
-  @override
-  String get capacityHalfLong => 'Medio lleno (pocos cupos)';
-
-  @override
-  String get capacityFullLong => 'Lleno (sin cupos)';
-
-  @override
   String colectivoTitle(String patente) {
     return 'Colectivo $patente';
   }
@@ -693,11 +619,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get turnoIssueTracking =>
-      'Tienes el rastreo de ubicación desactivado en Preferencias. Actívalo para poder iniciar tu turno.';
+      'Activa el rastreo de ubicación en Preferencias para iniciar tu turno.';
 
   @override
   String get turnoIssueInactive =>
-      'Tu cuenta está deshabilitada por la garita. Habla con el administrador.';
+      'Tu cuenta está deshabilitada. Habla con tu garita.';
 
   @override
   String get turnoIssueLocation =>
@@ -712,19 +638,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta sección es para los conductores de la garita.';
 
   @override
-  String get turnoNotificationTitle => 'ColeTotal — en servicio';
+  String get turnoNotificationTitle => 'ColeTotal: en servicio';
 
   @override
-  String get turnoNotificationText =>
-      'Transmitiendo tu posición a los pasajeros';
+  String get turnoNotificationText => 'Transmitiendo tu posición';
 
   @override
-  String get turnoNotificationNoGps =>
-      'Sin GPS: los pasajeros te ven donde estabas';
+  String get turnoNotificationNoGps => 'Sin GPS. Buscando la señal…';
 
   @override
-  String get turnoOffline =>
-      'Sin señal: tu posición se enviará apenas vuelva la conexión.';
+  String get turnoOffline => 'Sin conexión. Se retoma sola al volver la señal.';
 
   @override
   String get turnoRoute => 'Recorrido';
@@ -752,10 +675,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnoEndConfirmTitle => '¿Terminar el turno?';
 
   @override
-  String get turnoEndConfirmBody =>
-      'Los pasajeros dejarán de ver tu colectivo en el mapa.';
-
-  @override
   String get turnoConsentTitle => 'Tu ubicación durante el turno';
 
   @override
@@ -769,7 +688,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get turnoGuideIntro =>
-      'Este teléfono puede cerrar la app o cortarle la conexión con la pantalla bloqueada, y los pasajeros dejan de ver tu colectivo.';
+      'Con la pantalla bloqueada, este teléfono puede cerrar la app.';
 
   @override
   String get turnoGuideXiaomi =>
@@ -800,9 +719,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abre los ajustes de ColeTotal, entra a «Batería» y elige la opción sin restricciones.';
 
   @override
-  String get turnoGuideNote => 'Los nombres pueden cambiar según el modelo.';
-
-  @override
   String get turnoGuideOpen => 'Abrir ajustes';
 
   @override
@@ -812,12 +728,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnoNotSending => 'Sin transmitir';
 
   @override
-  String get turnoNoGps =>
-      'Sin GPS: los pasajeros te ven donde estabas. Buscando la señal…';
+  String get turnoNoGps => 'Sin GPS. Buscando la señal…';
 
   @override
-  String get turnoGpsOff =>
-      'El GPS está apagado. Enciéndelo para que los pasajeros te vean.';
+  String get turnoGpsOff => 'El GPS está apagado. Enciéndelo.';
 
   @override
   String turnoCutTitle(String hora) {
@@ -825,8 +739,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get turnoCutBody =>
-      'Los pasajeros ya no ven tu colectivo. ¿Quieres seguir transmitiendo?';
+  String get turnoCutBody => 'Los pasajeros ya no te ven.';
 
   @override
   String get turnoCutMemory => 'Al teléfono le faltó memoria y cerró la app.';
@@ -872,30 +785,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adminMetricRoutes => 'Líneas activas';
 
   @override
-  String get adminRoutesDesc => 'Dibuja la ida y la vuelta de cada línea';
-
-  @override
-  String get adminDriversDesc => 'Habilita o deshabilita a tus conductores';
-
-  @override
-  String get adminFleetDesc => 'Dónde está cada unidad ahora mismo';
-
-  @override
   String get adminSectionData => 'Datos de la línea';
 
   @override
   String get adminSectionOps => 'Operación';
 
   @override
-  String get savedOffline =>
-      'Guardado sin conexión: se sincronizará al recuperar la señal.';
+  String get savedOffline => 'Guardado. Se subirá al volver la conexión.';
 
   @override
-  String get fleetEmpty => 'Ninguna unidad en servicio ahora mismo.';
-
-  @override
-  String get fleetEmptyHint =>
-      'Aparecerán aquí en cuanto un conductor inicie su turno.';
+  String get fleetEmpty => 'Ninguna unidad en servicio.';
 
   @override
   String get fleetSeenNow => 'Ahora mismo';
@@ -943,27 +842,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get routeTraceHint =>
-      'Mantén presionado el mapa para marcar el recorrido punto por punto. La app lo ajusta a las calles y a sus sentidos de tránsito.';
-
-  @override
-  String get driversEmpty =>
-      'Todavía no hay conductores registrados en tu garita.';
+  String get driversEmpty => 'Todavía no hay conductores.';
 
   @override
   String get driversEmptyHint =>
-      'Entrégales el código de garita para que se registren.';
+      'Dales el código de garita para que se registren.';
 
   @override
   String get driverInService => 'En servicio';
 
   @override
-  String get driverEnableHelp =>
-      'Un conductor deshabilitado no puede iniciar turno ni transmitir su posición.';
-
-  @override
   String get driversPasswordHelp =>
-      'Un conductor con correo recupera su contraseña desde «¿Olvidaste tu contraseña?», al iniciar sesión. Si entra con su patente y la perdió, deshabilita su cuenta y entrégale un código nuevo para que se registre otra vez.';
+      'Si alguien que entra con patente olvida su contraseña, deshabilita su cuenta y dale un código nuevo.';
 
   @override
   String get driverSaved => 'Cambios guardados.';
@@ -992,25 +882,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get suggestTitle => 'Cómo llegar en colectivo';
 
   @override
-  String get suggestSubtitle => 'Ordenadas por lo que caminas en total';
-
-  @override
-  String suggestTakeLine(String linea, String sentido) {
-    return 'Toma $linea ($sentido)';
-  }
-
-  @override
   String suggestTotal(String d) {
-    return '$d a pie en total';
+    return '$d a pie';
   }
 
   @override
-  String get suggestEmpty =>
-      'Ninguna línea pasa cerca de ti y de tu destino a la vez.';
+  String get suggestEmpty => 'Ninguna línea pasa cerca de ti y de tu destino.';
 
   @override
   String get suggestLocationNeeded =>
-      'Necesitamos tu ubicación para recomendarte una línea.';
+      'Activa tu ubicación para ver qué línea tomar.';
 
   @override
   String get sentidoIda => 'Ida';
@@ -1019,8 +900,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sentidoVuelta => 'Vuelta';
 
   @override
-  String get routeActiveDesc =>
-      'La ven los pasajeros y la pueden elegir los conductores';
+  String get routeActiveDesc => 'Visible para pasajeros y conductores';
 
   @override
   String get routeInactive => 'Apagada';
@@ -1040,7 +920,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get routeAddPointHint =>
-      'Mantén presionado el mapa para agregar el siguiente punto';
+      'Mantén presionado el mapa para agregar un punto';
 
   @override
   String get routeUndoPoint => 'Deshacer el último punto';
@@ -1083,7 +963,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get linesEmpty => 'La garita todavía no ha publicado sus líneas.';
 
   @override
-  String get linesNoMatch => 'Ninguna línea coincide con tu búsqueda.';
+  String get linesNoMatch => 'Sin resultados.';
 
   @override
   String linesPassesAt(String d) {
@@ -1098,17 +978,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String suggestWalkToLine(String d) {
-    return 'Camina $d hasta la línea';
+    return '$d hasta la línea';
   }
 
   @override
-  String suggestRide(String d) {
-    return 'Viaja $d en colectivo';
+  String suggestRide(String sentido, String d) {
+    return '$sentido · $d en colectivo';
   }
 
   @override
   String suggestWalkFromLine(String d) {
-    return 'Bájate a $d de tu destino';
+    return 'Te deja a $d de tu destino';
   }
 
   @override
@@ -1116,9 +996,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get alightHere => 'Bájate aquí';
-
-  @override
-  String get tripBoardHint => 'Hazle la seña al colectivo en el punto marcado';
 
   @override
   String get hailHere => 'Hazle seña aquí';
@@ -1135,18 +1012,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hailBothWays => 'Ida y regreso';
 
   @override
-  String hailLineTitle(String linea) {
-    return 'Línea $linea';
-  }
-
-  @override
   String get hailSwitch => 'Tomarlo en el otro sentido';
 
   @override
   String get terminalCenter => 'Centro';
-
-  @override
-  String get tapToSeeBoarding => 'Tocar para ver dónde subir';
 
   @override
   String get routePointRemoved => 'Punto eliminado';

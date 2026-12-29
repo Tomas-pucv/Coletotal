@@ -443,7 +443,7 @@ void main() {
     expect(rumbos['colectivo_sin-linea'], 0);
   });
 
-  testWidgets('el anillo del auto es del color de su línea; sin línea, el '
+  testWidgets('la etiqueta del auto es del color de su línea; sin línea, el '
       'verde de "en servicio"', (tester) async {
     FirebaseTelemetriaService.instance.debugSetColectivos(const [
       ColectivoActivo(
@@ -463,17 +463,15 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
 
-    final autos = {for (final v in _mapa(tester).vehicles) v.id: v.icon};
+    final etiquetas = {for (final v in _mapa(tester).vehicles) v.id: v.tag};
     expect(
-      autos['colectivo_con-linea']!.ringColor,
+      etiquetas['colectivo_con-linea']!.color,
       LineColors.para(kRecorridoColors.first, oscuro: false).color,
     );
     expect(
-      autos['colectivo_sin-linea']!.ringColor,
+      etiquetas['colectivo_sin-linea']!.color,
       AppStatusColors.light.disponible,
     );
-    // El disco es blanco en cualquier tema: el auto es negro.
-    expect(autos.values.every((a) => a.borderColor == Colors.white), isTrue);
   });
 
   testWidgets('sin perfil de chofer, el mensaje de siempre y sin mapa', (

@@ -141,7 +141,6 @@ class _CodigosAdminScreenState extends State<CodigosAdminScreen> {
                     ? StatusMessageView(
                         icon: Icons.vpn_key_outlined,
                         title: l10n.codesEmptyTitle,
-                        message: l10n.codesEmptyBody,
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(

@@ -7,6 +7,7 @@ import 'package:taxi1/screens/auth/login_screen.dart';
 import 'package:taxi1/screens/main_screen.dart';
 import 'package:taxi1/services/auth_service.dart';
 import 'package:taxi1/services/preferences_service.dart';
+import 'package:taxi1/services/turno_service.dart';
 import 'package:taxi1/theme/app_spacing.dart';
 import 'package:taxi1/theme/breakpoints.dart';
 import 'package:taxi1/utils/role_format.dart';
@@ -272,7 +273,9 @@ class _PreferencesScreenState extends State<PreferencesScreen>
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.logout),
         title: Text(l10n.signOut),
-        content: Text(l10n.signOutMessage),
+        content: TurnoService.instance.enTurno
+            ? Text(l10n.signOutMessage)
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -358,17 +361,15 @@ class _PreferencesScreenState extends State<PreferencesScreen>
             AppSpacing.lg,
             AppSpacing.md,
           ),
-          child: _FontSizePreview(hint: l10n.fontSizePreviewHint),
+          child: const _FontSizePreview(),
         ),
         SettingSwitchTile(
           title: l10n.compactMode,
-          subtitle: l10n.compactModeDesc,
           value: prefs.compactMode,
           onChanged: prefs.setCompactMode,
         ),
         SettingSwitchTile(
           title: l10n.animations,
-          subtitle: l10n.animationsDesc,
           value: prefs.animationsEnabled,
           onChanged: prefs.setAnimationsEnabled,
         ),
@@ -383,7 +384,6 @@ class _PreferencesScreenState extends State<PreferencesScreen>
       children: [
         SettingSwitchTile(
           title: l10n.locationTracking,
-          subtitle: l10n.locationTrackingDesc,
           value: prefs.locationTracking,
           onChanged: (value) => value
               ? prefs.setLocationTracking(true)
@@ -414,9 +414,7 @@ class _PreferencesScreenState extends State<PreferencesScreen>
 
 /// Muestra de contenido real que crece con el ajuste de tamaño de fuente.
 class _FontSizePreview extends StatelessWidget {
-  const _FontSizePreview({required this.hint});
-
-  final String hint;
+  const _FontSizePreview();
 
   @override
   Widget build(BuildContext context) {
@@ -430,18 +428,7 @@ class _FontSizePreview extends StatelessWidget {
             Icon(Icons.directions_bus, color: theme.colorScheme.primary),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Plaza de Armas', style: theme.textTheme.titleSmall),
-                  Text(
-                    hint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              child: Text('Plaza de Armas', style: theme.textTheme.titleSmall),
             ),
           ],
         ),

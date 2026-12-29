@@ -151,7 +151,6 @@ class _RecorridosAdminScreenState extends State<RecorridosAdminScreen> {
                     ? StatusMessageView(
                         icon: Icons.timeline_outlined,
                         title: l10n.routesEmpty,
-                        message: l10n.routeTraceHint,
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(

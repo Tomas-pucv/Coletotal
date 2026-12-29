@@ -112,7 +112,6 @@ class _GaritaHubScreenState extends State<GaritaHubScreen> {
                         _tile(
                           icon: AppDestination.recorridos.icon,
                           title: AppDestination.recorridos.label(l10n),
-                          subtitle: l10n.adminRoutesDesc,
                           onTap: () => _push(const RecorridosAdminScreen()),
                         ),
                       ],
@@ -125,19 +124,16 @@ class _GaritaHubScreenState extends State<GaritaHubScreen> {
                         _tile(
                           icon: AppDestination.choferes.icon,
                           title: AppDestination.choferes.label(l10n),
-                          subtitle: l10n.adminDriversDesc,
                           onTap: () => _push(const ChoferesAdminScreen()),
                         ),
                         _tile(
                           icon: Icons.vpn_key_outlined,
                           title: l10n.codesTitle,
-                          subtitle: l10n.codesDesc,
                           onTap: () => _push(const CodigosAdminScreen()),
                         ),
                         _tile(
                           icon: AppDestination.flota.icon,
                           title: AppDestination.flota.label(l10n),
-                          subtitle: l10n.adminFleetDesc,
                           onTap: () => MainNavigationController.instance.go(
                             AppDestination.flota,
                           ),
@@ -188,7 +184,6 @@ class _GaritaHubScreenState extends State<GaritaHubScreen> {
   Widget _tile({
     required IconData icon,
     required String title,
-    required String subtitle,
     required VoidCallback onTap,
   }) {
     return Padding(
@@ -200,7 +195,6 @@ class _GaritaHubScreenState extends State<GaritaHubScreen> {
         child: ListTile(
           leading: Icon(icon),
           title: Text(title),
-          subtitle: Text(subtitle),
           trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         ),

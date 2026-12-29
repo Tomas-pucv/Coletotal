@@ -65,8 +65,6 @@ class _RecuperarClaveScreenState extends State<RecuperarClaveScreen> {
     return AuthScaffold(
       title: l10n.recoverTitle,
       children: [
-        Text(l10n.recoverIntro, style: theme.textTheme.bodyLarge),
-        const SizedBox(height: AppSpacing.xl),
         Form(
           key: _formKey,
           child: EmailField(

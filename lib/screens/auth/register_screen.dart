@@ -189,8 +189,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AuthScaffold(
       title: l10n.authRegisterTitle,
       children: [
-        Text(l10n.authRoleQuestion, style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.md),
         AuthRoleSelector(value: _role, onChanged: _setRole),
         const SizedBox(height: AppSpacing.xl),
 
@@ -205,7 +203,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   labelText: l10n.authName,
-                  helperText: l10n.authNameHint,
                   prefixIcon: const Icon(Icons.person_outline),
                 ),
                 validator: (value) =>

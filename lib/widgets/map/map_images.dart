@@ -160,78 +160,12 @@ class MarkerIcon implements MapImage {
   }
 }
 
-/// Lo que va en el suelo bajo un colectivo: un disco con un anillo del color de
-/// su línea (o el de "en servicio"). El auto es otra imagen, [CarSprite].
-@immutable
-class CarDisc implements MapImage {
-  const CarDisc({
-    required this.ringColor,
-    required this.borderColor,
-    this.diameter = baseDiameter,
-    this.tapTarget = 0,
-  });
-
-  /// Con este diámetro el auto va a su tamaño ([CarSprite.size]).
-  static const double baseDiameter = 44;
-
-  /// El anillo y el tinte del disco: identifica el color de la línea o estado.
-  final Color ringColor;
-
-  /// El fondo del disco y el filete que lo separa del mapa.
-  final Color borderColor;
-
-  final double diameter;
-  final double tapTarget;
-
-  /// Cuánto se agranda el auto para calzar con su disco.
-  double get scale => diameter / baseDiameter;
-
-  @override
-  String get key => [
-    'disco',
-    ringColor.toARGB32(),
-    borderColor.toARGB32(),
-    diameter,
-    tapTarget,
-  ].join('_');
-
-  /// Lado de la imagen, en píxeles lógicos.
-  double get extent => math.max(tapTarget, diameter + 2).ceilToDouble();
-
-  @override
-  Future<Uint8List> toPng(double devicePixelRatio) {
-    final lado = extent;
-    final c = Offset(lado / 2, lado / 2);
-    final radio = diameter / 2;
-    final anillo = 3 * scale;
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder)
-      ..scale(devicePixelRatio)
-      ..drawCircle(c, radio, Paint()..color = borderColor)
-      ..drawCircle(
-        c,
-        radio - 1.2,
-        Paint()..color = Color.lerp(borderColor, ringColor, 0.22)!,
-      )
-      ..drawCircle(
-        c,
-        radio - 1.2 - anillo / 2,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = anillo
-          ..color = ringColor,
-      );
-    final pixeles = lado * devicePixelRatio;
-    return _aPng(recorder.endRecording(), pixeles, pixeles);
-  }
-}
-
 /// El colectivo —un sedán negro con el letrero amarillo en el techo— visto
 /// desde una de sus [directions] direcciones.
 ///
 /// Los cuadros salen de una sola imagen, que genera
 /// `scripts/sprite_colectivo/generar.dart`. Son los mismos para toda la flota:
-/// lo que cambia de un colectivo a otro es su disco ([CarDisc]).
+/// la línea de cada uno la dice su etiqueta ([MapVehicle.tag]).
 @immutable
 class CarSprite implements MapImage {
   const CarSprite(this.frame) : assert(frame >= 0 && frame < directions);
@@ -263,8 +197,8 @@ class CarSprite implements MapImage {
   static const int _columnas = 6;
 
   /// Lado del cuadro en el mapa, en píxeles lógicos. El auto ocupa la mayor
-  /// parte; el resto es su sombra.
-  static const double size = 56;
+  /// parte; el resto es su sombra y el margen para tocarlo.
+  static const double size = 60;
 
   static List<CarSprite> get all => [
     for (var i = 0; i < directions; i++) CarSprite(i),

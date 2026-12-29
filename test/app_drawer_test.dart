@@ -92,8 +92,6 @@ void main() {
     expect(decoracion.color, Colors.white);
     expect(decoracion.border, isNotNull);
 
-    // Los roles con cuenta conservan la línea que explica qué hacen.
-    expect(find.text('Transmites tu posición a la garita'), findsOneWidget);
     expect(find.text('Cerrar sesión'), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsNothing);
   });

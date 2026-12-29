@@ -124,16 +124,6 @@ class _ChoferesAdminScreenState extends State<ChoferesAdminScreen> {
                             ),
                             const SizedBox(height: AppSpacing.sm),
                           ],
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.driverEnableHelp,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                          ),
                         ],
                       ),
               ),

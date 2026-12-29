@@ -74,8 +74,8 @@ código nuevo.
   con el nombre oficial de la cartola. En un viaje armado se resalta sólo el
   tramo que se recorre arriba del colectivo.
 - Cada colectivo en el mapa es un auto negro con su letrero amarillo que gira
-  hacia donde va, se desliza suavemente de una posición a la siguiente y lleva a
-  sus pies un anillo del color de su línea y su etiqueta.
+  hacia donde va, se desliza suavemente de una posición a la siguiente y lleva
+  debajo una etiqueta con su línea y su color.
 - Pestaña **Líneas**: las líneas activas de la garita ordenadas de la más
   cercana a la más lejana, con cuántos colectivos circulan en cada una.
 - **Ruta a pie** hasta el punto donde hacerle la seña al colectivo, con
@@ -352,7 +352,7 @@ lib/
 └── widgets/      Menú lateral, sugerencias de viaje, buscador, mapa
 ```
 
-Verificación: `flutter analyze` y `flutter test` (378 pruebas, sin red ni
+Verificación: `flutter analyze` y `flutter test` (375 pruebas, sin red ni
 Firebase). Entre ellas hay pruebas de contrato que leen `firestore.rules` y
 `database.rules.json` y fallan si el cliente escribe un campo que las reglas
 rechazarían, pruebas de accesibilidad de las pantallas principales (letra al
