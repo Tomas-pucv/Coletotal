@@ -96,4 +96,41 @@ void main() {
       expect(viejo.conectado, isTrue);
     });
   });
+
+  test(
+    'al andar sólo viaja la posición; el nodo entero, cuando hace falta',
+    () {
+      const colectivo = ColectivoActivo(
+        uid: 'u1',
+        idVehiculo: 'BBCC12',
+        garitaId: 'g1',
+        latitud: -33.04,
+        longitud: -71.44,
+        recorridoId: 'l1',
+        conectado: false,
+      );
+      final posicion = FirebaseTelemetriaService.cuerpo(
+        colectivo,
+        completo: false,
+      );
+      expect(posicion.keys, unorderedEquals(['latitud', 'longitud', 'ts']));
+
+      // Tras un corte el servidor lo dejó desconectado: el entero lo corrige.
+      final entero = FirebaseTelemetriaService.cuerpo(
+        colectivo,
+        completo: true,
+      );
+      expect(entero['conectado'], isTrue);
+      expect(
+        entero.keys,
+        containsAll([
+          'uid',
+          'latitud',
+          'longitud',
+          'idVehiculo',
+          'recorridoId',
+        ]),
+      );
+    },
+  );
 }

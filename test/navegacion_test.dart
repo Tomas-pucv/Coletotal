@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'package:taxi1/services/firebase_telemetria_service.dart';
 import 'package:taxi1/services/location_service.dart';
@@ -98,24 +99,54 @@ void main() {
 
   group('ritmo de publicación de la posición', () {
     final t0 = DateTime(2026, 10, 10, 12);
-    Duration espera(DateTime? ultima, DateTime ahora) =>
-        FirebaseTelemetriaService.esperaParaPublicar(ultima, ahora);
+    const andando = FirebaseTelemetriaService.intervaloEnMovimiento;
+    const detenido = FirebaseTelemetriaService.intervaloDetenido;
+
+    Position en(double lat, {double speed = 0, double accuracy = 5}) =>
+        Position(
+          latitude: lat,
+          longitude: -71.4425,
+          timestamp: t0,
+          accuracy: accuracy,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: speed,
+          speedAccuracy: 0,
+        );
 
     test('la primera sale de inmediato', () {
-      expect(espera(null, t0), Duration.zero);
+      expect(
+        FirebaseTelemetriaService.esperaParaPublicar(null, t0, detenido),
+        Duration.zero,
+      );
     });
 
-    test('una cada tres segundos aunque el GPS dé una por segundo', () {
-      expect(
-        espera(t0, t0.add(const Duration(seconds: 1))),
-        const Duration(seconds: 2),
-      );
-      expect(
-        espera(t0, t0.add(const Duration(milliseconds: 2500))),
-        const Duration(milliseconds: 500),
-      );
-      expect(espera(t0, t0.add(const Duration(seconds: 3))), Duration.zero);
-      expect(espera(t0, t0.add(const Duration(seconds: 9))), Duration.zero);
+    test('andando, una por segundo; detenido, una cada cinco', () {
+      Duration espera(int ms, Duration intervalo) =>
+          FirebaseTelemetriaService.esperaParaPublicar(
+            t0,
+            t0.add(Duration(milliseconds: ms)),
+            intervalo,
+          );
+      expect(espera(400, andando), const Duration(milliseconds: 600));
+      expect(espera(1000, andando), Duration.zero);
+      expect(espera(1000, detenido), const Duration(seconds: 4));
+      expect(espera(5000, detenido), Duration.zero);
+    });
+
+    test('se sabe si anda por la velocidad, o por lo que se corrió', () {
+      Duration intervalo(Position? ultima, Position ahora) =>
+          FirebaseTelemetriaService.intervaloPara(ultima, ahora);
+      const lat = -33.0472;
+      expect(intervalo(null, en(lat)), andando);
+      expect(intervalo(en(lat), en(lat, speed: 8)), andando);
+      expect(intervalo(en(lat), en(lat, speed: 0.4)), detenido);
+      // Unos 11 m sin velocidad informada: se movió.
+      expect(intervalo(en(lat), en(lat + 0.0001)), andando);
+      // Los mismos 11 m con 30 m de error pueden ser ruido.
+      expect(intervalo(en(lat), en(lat + 0.0001, accuracy: 30)), detenido);
     });
   });
 }

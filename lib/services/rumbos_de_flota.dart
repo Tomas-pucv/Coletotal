@@ -5,7 +5,7 @@ import 'package:taxi1/utils/polyline.dart';
 
 /// Hacia dónde va cada colectivo, deducido de por dónde venía.
 ///
-/// La telemetría publica sólo la posición, una cada tres segundos. El rumbo
+/// La telemetría publica sólo la posición, una por segundo al andar. El rumbo
 /// sale de comparar cada posición con la anterior, en el teléfono de quien mira
 /// el mapa: así el colectivo se dibuja como un auto que apunta hacia donde va,
 /// sin escribir nada nuevo en la base de datos ni depender de la versión de la

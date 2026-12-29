@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -182,9 +183,8 @@ class FirebaseTelemetriaService {
           ];
     _state.value = TelemetriaState(
       // El rumbo de cada unidad sale de comparar su posición con la del aviso
-      // anterior, también el de las simuladas. Un chofer publica una posición
-      // cada tres segundos y hay a lo más un aviso por segundo, así que no se
-      // salta ninguna.
+      // anterior, también el de las simuladas. Si dos posiciones llegan en el
+      // mismo aviso no importa: el rumbo se mide desde la última que contó.
       colectivos: _rumbos.aplicar(flota),
       failed: _readFailed,
       loaded: _readLoaded,
@@ -203,23 +203,55 @@ class FirebaseTelemetriaService {
   bool _onDisconnectArmed = false;
   int _trackingGeneration = 0;
 
-  /// Como mucho una posición cada tres segundos. En turno el GPS da una por
-  /// segundo, para que la flecha de navegación del chofer se mueva suave; a
-  /// los pasajeros les basta esto, y la base de datos recibe lo mismo que
-  /// cuando el GPS daba una cada tres.
-  static const Duration intervaloPosiciones = Duration(seconds: 3);
+  /// En movimiento se publica cada posición del GPS, que en turno da una por
+  /// segundo.
+  static const Duration intervaloEnMovimiento = Duration(seconds: 1);
+
+  /// Detenido (en la garita, en un semáforo) basta con dar señales de vida: el
+  /// plan gratuito de Firebase limita lo que descargan los pasajeros por día,
+  /// y una posición repetida les cuesta igual que una nueva.
+  static const Duration intervaloDetenido = Duration(seconds: 5);
+
+  /// Desde esta velocidad (m/s) se lo da por andando: a paso de peatón. Menos
+  /// es el ruido del GPS de un auto detenido.
+  static const double velocidadEnMovimiento = 1;
+
+  /// Para los teléfonos que no informan la velocidad: lo que tiene que haberse
+  /// corrido desde la última posición publicada, si la precisión lo respalda.
+  static const double metrosEnMovimiento = 8;
+
+  Position? _ultimaPublicada;
   DateTime? _ultimaPosicionPublicada;
   Timer? _posicionPendiente;
+
+  /// Cada cuánto publicar, según si el colectivo se movió desde [ultima].
+  @visibleForTesting
+  static Duration intervaloPara(Position? ultima, Position ahora) {
+    if (ultima == null || ahora.speed >= velocidadEnMovimiento) {
+      return intervaloEnMovimiento;
+    }
+    final corrido = Geolocator.distanceBetween(
+      ultima.latitude,
+      ultima.longitude,
+      ahora.latitude,
+      ahora.longitude,
+    );
+    return corrido >= math.max(metrosEnMovimiento, ahora.accuracy)
+        ? intervaloEnMovimiento
+        : intervaloDetenido;
+  }
 
   /// Cuánto falta para poder publicar otra posición, dada la [ultima]
   /// publicada: cero si ya se puede.
   @visibleForTesting
-  static Duration esperaParaPublicar(DateTime? ultima, DateTime ahora) {
+  static Duration esperaParaPublicar(
+    DateTime? ultima,
+    DateTime ahora,
+    Duration intervalo,
+  ) {
     if (ultima == null) return Duration.zero;
     final pasado = ahora.difference(ultima);
-    return pasado >= intervaloPosiciones
-        ? Duration.zero
-        : intervaloPosiciones - pasado;
+    return pasado >= intervalo ? Duration.zero : intervalo - pasado;
   }
 
   /// Momento de la última posición que el servidor confirmó.
@@ -293,19 +325,26 @@ class FirebaseTelemetriaService {
     );
     _hasFix = true;
     // Si todavía no toca, la última posición sale al cumplirse el plazo: el
-    // temporizador publica `_current`, que siempre es la más reciente.
-    final espera = esperaParaPublicar(_ultimaPosicionPublicada, DateTime.now());
+    // temporizador publica `_current`, que siempre es la más reciente. Se
+    // rearma con cada una, porque al partir el plazo pasa de 5 s a 1 s.
+    final espera = esperaParaPublicar(
+      _ultimaPosicionPublicada,
+      DateTime.now(),
+      intervaloPara(_ultimaPublicada, position),
+    );
+    _posicionPendiente?.cancel();
     if (espera == Duration.zero) {
-      _publicarPosicion();
+      _publicarPosicion(position);
     } else {
-      _posicionPendiente ??= Timer(espera, _publicarPosicion);
+      _posicionPendiente = Timer(espera, () => _publicarPosicion(position));
     }
   }
 
-  void _publicarPosicion() {
+  void _publicarPosicion(Position position) {
     _posicionPendiente?.cancel();
     _posicionPendiente = null;
     _ultimaPosicionPublicada = DateTime.now();
+    _ultimaPublicada = position;
     unawaited(_publicar());
   }
 
@@ -320,7 +359,11 @@ class FirebaseTelemetriaService {
       // reconexión hay que volver a registrarlo.
       _onDisconnectArmed = false;
       if (_isTracking) SessionLogService.instance.logRecuperado('NETWORK_LOST');
-      unawaited(_publicar());
+      // Ese `onDisconnect` dejó el nodo como desconectado: hay que escribirlo
+      // entero, sin esperar al envío que haya quedado a medias.
+      _envio++;
+      _enviando = false;
+      unawaited(_publicar(completo: true));
     } else if (_isTracking) {
       SessionLogService.instance.logEvent('NETWORK_LOST');
     }
@@ -333,22 +376,60 @@ class FirebaseTelemetriaService {
     _current = id == null
         ? actual.copyWith(clearRecorrido: true)
         : actual.copyWith(recorridoId: id, recorridoNombre: nombre);
-    if (_isTracking) await _publicar();
+    if (_isTracking) await _publicar(completo: true);
   }
 
-  Future<void> _publicar() async {
+  /// Si el servidor tiene el nodo entero, y basta con mandarle la posición.
+  bool _nodoCompleto = false;
+
+  /// Si hay un envío sin confirmar, y si mientras tanto llegó algo más nuevo.
+  /// [_envio] distingue al envío vigente del que quedó de antes de un corte.
+  bool _enviando = false;
+  bool _hayMasNuevo = false;
+  int _envio = 0;
+
+  /// Lo que se escribe en el nodo del chofer. Entero la primera vez, y después
+  /// sólo la posición: los pasajeros descargan lo que se escribe, y el resto no
+  /// cambia de un segundo a otro.
+  @visibleForTesting
+  static Map<String, dynamic> cuerpo(
+    ColectivoActivo colectivo, {
+    required bool completo,
+  }) => {
+    if (completo)
+      ...colectivo.copyWith(conectado: true).toJson()
+    else ...{
+      'latitud': colectivo.latitud,
+      'longitud': colectivo.longitud,
+    },
+    // Marca de tiempo asignada por el servidor para independizar el cálculo de
+    // vigencia respecto del reloj local de cada dispositivo.
+    'ts': ServerValue.timestamp,
+  };
+
+  /// Publica la última posición. De a una: con mala señal, las que llegan
+  /// mientras una espera confirmación no se acumulan, sale sólo la más nueva.
+  Future<void> _publicar({bool completo = false}) async {
+    if (completo) _nodoCompleto = false;
     final actual = _current;
     final gen = _trackingGeneration;
     if (actual == null || !_isTracking || !_hasFix || !_connected) return;
+    if (_enviando) {
+      _hayMasNuevo = true;
+      return;
+    }
+    _enviando = true;
+    _hayMasNuevo = false;
+    final envio = ++_envio;
 
     final ref = _db.child(actual.uid);
+    final entero = !_nodoCompleto;
+    // Antes de esperar la confirmación: si entretanto cambia el recorrido, ese
+    // cambio vuelve a pedir el nodo entero.
+    _nodoCompleto = true;
     try {
-      await ref.set({
-        ...actual.copyWith(conectado: true).toJson(),
-        // Marca de tiempo asignada por el servidor para independizar el
-        // cálculo de vigencia respecto del reloj local de cada dispositivo.
-        'ts': ServerValue.timestamp,
-      });
+      final datos = cuerpo(actual, completo: entero);
+      await (entero ? ref.set(datos) : ref.update(datos));
       if (!_isTracking || gen != _trackingGeneration) return;
       _ultimoEnvio.value = DateTime.now();
       SessionLogService.instance.marcarSenal();
@@ -369,9 +450,20 @@ class FirebaseTelemetriaService {
       }
     } catch (e) {
       debugPrint('Telemetría: no se pudo publicar la posición: $e');
+      // Por si lo rechazado fue escribir sólo la posición en un nodo que ya no
+      // existe: el próximo envío lo crea de nuevo.
+      _nodoCompleto = false;
       SessionLogService.instance.logEvent('NETWORK_FAIL', {
         'error': e.toString(),
       });
+    } finally {
+      if (envio == _envio) {
+        _enviando = false;
+        if (_hayMasNuevo && gen == _trackingGeneration) {
+          _hayMasNuevo = false;
+          unawaited(_publicar());
+        }
+      }
     }
   }
 
@@ -398,6 +490,11 @@ class FirebaseTelemetriaService {
     _posicionPendiente?.cancel();
     _posicionPendiente = null;
     _ultimaPosicionPublicada = null;
+    _ultimaPublicada = null;
+    _nodoCompleto = false;
+    _envio++;
+    _enviando = false;
+    _hayMasNuevo = false;
     await _positionSub?.cancel();
     _positionSub = null;
     await _connectedSub?.cancel();
